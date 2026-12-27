@@ -998,7 +998,7 @@ public partial class MainWindow : ChromeWindow
                 content.Children.Add(new TextBlock
                 {
                     Text = ShortLanguage(code),
-                    FontWeight = Avalonia.Media.FontWeight.Bold,
+                    FontWeight = Avalonia.Media.FontWeight.Normal,
                     VerticalAlignment = VerticalAlignment.Center
                 });
             }
@@ -1010,6 +1010,7 @@ public partial class MainWindow : ChromeWindow
                 Height = 28,
                 Padding = new Avalonia.Thickness(5, 0),
                 VerticalAlignment = VerticalAlignment.Center,
+                FontWeight = Avalonia.Media.FontWeight.Normal,
                 Classes = { "panelbar" }
             };
             ToolTip.SetTip(button, NativeLanguage(code));
@@ -1039,6 +1040,7 @@ public partial class MainWindow : ChromeWindow
             MaxWidth = 148,
             Height = 30,
             FontSize = 13,
+            FontWeight = Avalonia.Media.FontWeight.Normal,
             Classes = { "tool" },
             ItemsSource = names,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
