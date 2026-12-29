@@ -568,13 +568,13 @@ public sealed class PanelEditorApi
 
     private static string DefaultWebKind(string id) => id switch
     {
-        "hmi.web_display" or "hmi.web_gauge" or "hmi.web_indicator" or "hmi.web_power" => "source",
+        "hmi.web_display" or "hmi.web_gauge" or "hmi.web_indicator" or "hmi.web_power" or "hmi.weather_icon" => "source",
         _ => "control"
     };
 
     private static string DefaultWebValueType(string id) => id switch
     {
-        "hmi.web_display" or "hmi.web_control" => "any",
+        "hmi.web_display" or "hmi.web_control" or "hmi.weather_icon" => "any",
         "hmi.web_indicator" => "bool",
         _ => "real"
     };

@@ -6,6 +6,8 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using SiaGlobe.UI.Kit.Controls;
+using SiaGlobe.UI.Kit.Windows;
 using SiaPLC.FbdMini.Services;
 
 namespace SiaPLC.FbdMini.Controls;
@@ -13,7 +15,7 @@ namespace SiaPLC.FbdMini.Controls;
 /// Окно с кастомной панелью: системного заголовка нет, вся шапка — своя панель,
 /// в ней сразу название, свой слот, тумблеры, кнопки программы и кнопки окна.
 /// Панель — обычная часть окна, поэтому наведение и клики работают как у любых кнопок.
-public class ChromeWindow : Window
+public class ChromeWindow : SiaShellWindow
 {
     private readonly Grid _root = new() { RowDefinitions = new RowDefinitions("Auto,*") };
     private readonly ContentControl _bodyHost = new();
@@ -23,11 +25,12 @@ public class ChromeWindow : Window
     private readonly System.Collections.Generic.List<(ChromeSpinner Spinner, TextBlock Label)> _spinnerLabels = new();
     private Border? _panel;
     private bool _squareWindowFrame;
+    private bool _kitShellHeader;
 
     /// <summary>
-    /// Прямоугольная рамка основной формы: без скругления, с заметной акцентной
-    /// обводкой. Нужна вместе с нативной рамкой окна, чтобы форму можно было
-    /// тянуть за край, как стандартное окно Windows (как в SiaAI-Status).
+    /// Прямоугольная форма основной формы без скругления. Акцентную внешнюю
+    /// рамку рисует SiaFrameWindow; исторический контур внутри Body не нужен:
+    /// две рамки создавали яркую линию вокруг рабочей области.
     /// </summary>
     public bool SquareWindowFrame
     {
@@ -158,7 +161,7 @@ public class ChromeWindow : Window
         }
     }, Avalonia.Threading.DispatcherPriority.Background);
 
-    public ChromeWindow()
+    public ChromeWindow() : base(KitUi.Runtime ?? throw new InvalidOperationException("SiaGlobe.UI.Kit не инициализирован"))
     {
         // Своя рамка как в SiaBlank: внешнее кольцо цвета border_block и внутренний
         // фон с радиусом card_radius; у VECTRA-9 оба радиуса — 0 (строгий прямоугольник).
@@ -175,7 +178,11 @@ public class ChromeWindow : Window
         _root.Children.Add(_bodyHost);
         _innerFrame.Child = _root;
         _frame.Child = _innerFrame;
-        Content = _frame;
+        // Рамку и рабочую область рисует Kit; исторический ChromeWindow остаётся
+        // прикладным содержимым Body и хранит собственные прикладные панели.
+        base.Body = _frame;
+        HeaderBorder.IsVisible = false;
+        FooterBorder.IsVisible = false;
 
         UiSettingsStore.ApplyToWindow(this);
         Background = Brushes.Transparent;
@@ -228,11 +235,18 @@ public class ChromeWindow : Window
     {
         Models.ThemeSpec t = ThemeManager.Current;
         bool square = _squareWindowFrame;
-        _frame.Background = ThemeManager.Br(square ? "ThAccentBrush" : "ThBorderBrush");
+        // KIBER-7: верхняя грань тонкого акцентного контура терялась на белой шапке.
+        // Внешнее кольцо — не тоньше 2.5 DIP (3 физических px при 125 %) и более
+        // тёмный акцентный токен темы; остальные палитры сохраняют прежний контур.
+        bool strongOuter = square && t.Id.Equals("kiber-7", StringComparison.OrdinalIgnoreCase);
+        OuterFrameBorder.Themed(Border.BackgroundProperty, strongOuter ? "FlAccentHoverBrush" : "FlAccentBrush");
+        OuterFrameBorder.Padding = new Thickness(strongOuter ? Math.Max(2.5, t.WindowBorderThickness) : 1.5);
+        // Единственная акцентная рамка — OuterFrameBorder из SiaFrameWindow.
+        // Внутренний _frame остаётся только контейнером Body (и тени диалогов):
+        // без акцентной заливки, бордюрного отступа и второго скруглённого канта.
+        _frame.Background = square ? Brushes.Transparent : ThemeManager.Br("ThBorderBrush");
         _frame.CornerRadius = new CornerRadius(square ? 0 : t.CardRadius);
-        _frame.Padding = new Thickness(square
-            ? Math.Max(1.5, t.WindowBorderThickness)
-            : t.WindowBorderThickness);
+        _frame.Padding = new Thickness(square ? 0 : t.WindowBorderThickness);
         _innerFrame.Background = ThemeManager.Br("ThBgBrush");
         _innerFrame.CornerRadius = new CornerRadius(square
             ? 0
@@ -243,15 +257,38 @@ public class ChromeWindow : Window
     public event Action? SettingsUpdated;
 
     /// Содержимое окна программы.
-    public Control? Body
+    public new Control? Body
     {
         get => _bodyHost.Content as Control;
         set => _bodyHost.Content = value;
     }
 
+    /// <summary>Открыть штатное немодальное окно настроек SiaGlobe.UI.Kit.</summary>
+    public void OpenKitSettings() => ShowSettings();
+
+    /// <summary>
+    /// Главные окна FBD/HMI получают шапку и подвал SiaGlobe.UI.Kit, как SiaBlank.
+    /// Историческая собственная панель ChromeWindow остаётся только у служебных диалогов.
+    /// </summary>
+    public void EnableKitShellHeader()
+    {
+        _kitShellHeader = true;
+        HeaderBorder.IsVisible = true;
+        FooterBorder.IsVisible = true;
+        if (_panel is not null)
+        {
+            _root.Children.Remove(_panel);
+            _panel = null;
+        }
+    }
+
     /// Собрать панель из данных ChromeOptions: название, подпись, слот, тумблеры, кнопки.
     public void BuildChrome()
     {
+        if (_kitShellHeader)
+        {
+            return; // шапку, языки, тему, настройки и системные кнопки рисует SiaShellWindow
+        }
         // Цвета — из активной темы (Стандарт №2), а не из ui.json.
         var buttonColor = ParseColor(ThemeManager.Current.PrimaryBg, "#234C86");
         IBrush buttonBrush = ThemeManager.Br("ThPrimaryBgBrush");

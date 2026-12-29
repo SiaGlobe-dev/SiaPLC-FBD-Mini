@@ -299,7 +299,10 @@ async function main() {
       if (!active) throw new Error('Photo Studio did not open the block ' + id);
 
       // Live API is authoritative: its card lines/ports/short names are newer than web/palette.js.
-      await page.ev(`FBD.handleMessage({type:'palette',blocks:${paletteJson}}); FBD.enterStudio(${JSON.stringify(id)}); 'ok'`);
+      // Канон галереи — машинные имена портов и типы (value / real), а не
+      // словарные подписи экрана. Явно включаем этот же режим в фотостудии:
+      // по умолчанию редактор показывает человеческие подписи.
+      await page.ev(`FBD.handleMessage({type:'palette',blocks:${paletteJson}}); FBD.setPortTypeMode('code'); FBD.enterStudio(${JSON.stringify(id)}); 'ok'`);
       const kind = await page.ev(`(() => { const b=document.querySelector('.studio-mode .fbd-block'); return b.classList.contains('fbd-visual') ? 'visual' : 'plain'; })()`);
       if (!['visual', 'plain'].includes(kind)) throw new Error('Unsupported block kind for ' + id + ': ' + kind);
 
@@ -322,12 +325,27 @@ async function main() {
       // preview instance the passport's own name (the summary text is unchanged).
       const titleFix = await page.ev(`(() => {
         const bl=FBD.state.scheme.blocks[0];
-        if (bl.params && !String(bl.params.title || '').trim() && FBD.needsName && FBD.needsName(bl)) {
-          bl.params.title=FBD.passportById(bl.passport).name;
+        const pp=FBD.passportById(bl.passport);
+        // Канон галереи — портрет ТИПА: русское имя типа и код в шапке.
+        // Пользовательское имя экземпляра (например, «Погода на панели»)
+        // остаётся на схеме, но не заменяет тип на его портрете.
+        if (bl.params && String(bl.params.title || '').trim() !== String(pp.name || '').trim()) {
+          bl.params.title=pp.name;
           FBD.renderAll();
           return true;
         }
         return false;
+      })()`);
+      // Студийный CSS скрывает служебный .pid, но канон портрета обязан
+      // показывать код типа в шапке. Возвращаем код паспорта (без номера
+      // экземпляра) в тот же настоящий узел заголовка — только для снимка.
+      const showsCode = await page.ev(`(() => {
+        const bl=FBD.state.scheme.blocks[0];
+        const pid=document.querySelector('.studio-mode .fbd-block .fbd-head .pid');
+        if (!pid) return false;
+        pid.textContent=bl.passport;
+        pid.style.setProperty('display','inline','important');
+        return true;
       })()`);
 
       const sizing = await page.ev(`(() => {
@@ -335,7 +353,7 @@ async function main() {
         b.style.transform='translate(-50%,-50%) scale(1)';
         const inspect=()=>{
           const q=b.getBoundingClientRect();
-          const nodes=[...b.querySelectorAll('.plabel,.ptype,.fbd-port,.chip-label,.nm,.type-code,.instance-title,.ic,.pin-badge,.name-need')];
+          const nodes=[...b.querySelectorAll('.plabel,.ptype,.fbd-port,.chip-label,.nm,.type-code,.instance-title,.ic,.pin-badge,.name-need,.pid')];
           // display:none decorations on visual cards have an empty rect at 0,0;
           // they are not text outside the block.
           const rects=nodes.map(e=>({e,r:e.getBoundingClientRect()})).filter(({r})=>r.width>0.1&&r.height>0.1);
@@ -344,7 +362,7 @@ async function main() {
             overLeft:Math.round((q.left-r.left)*10)/10,overRight:Math.round((r.right-q.right)*10)/10,
             overTop:Math.round((q.top-r.top)*10)/10,overBottom:Math.round((r.bottom-q.bottom)*10)/10
           })).filter(x=>{const tolerance=x.port?8:0.8;return x.overLeft>tolerance||x.overRight>tolerance||x.overTop>tolerance||x.overBottom>tolerance;});
-          const clipped=[...b.querySelectorAll('.nm,.type-code,.instance-title,.plabel,.ptype,.chip-label,.fbd-card span,.visual-label')].filter(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1).map(e=>({cls:String(e.className),text:e.textContent}));
+          const clipped=[...b.querySelectorAll('.nm,.type-code,.instance-title,.plabel,.ptype,.chip-label,.fbd-card span,.visual-label,.pid')].filter(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1).map(e=>({cls:String(e.className),text:e.textContent}));
           const overlaps=[];
           for(let i=0;i<rects.length;i++) for(let j=i+1;j<rects.length;j++) {
             const a=rects[i],c=rects[j];
@@ -396,7 +414,9 @@ async function main() {
           cls:String(b.className),name:(b.querySelector('.nm')||{}).textContent||'',
           mcu:b.classList.contains('fbd-mcu'),
           typeName:(b.querySelector('.fbd-type-name')||{}).textContent||'',
-          typeCode:(b.querySelector('.type-code')||{}).textContent||'',
+          // Новый plain-заголовок хранит полный id типа с номером экземпляра в .pid
+          // (прежний - только в .type-code). В портрете показываем код без [N].
+          typeCode:((b.querySelector('.type-code')||b.querySelector('.pid')||{}).textContent||'').trim().split('[')[0],
           summary:b.querySelector('.fbd-card')?[...b.querySelectorAll('.fbd-card span')].map(e=>e.textContent):[]};
       })()`);
       const scaleMatch = String(geom.transform).match(/scale\(([^)]+)\)/);
@@ -409,7 +429,9 @@ async function main() {
       if (JSON.stringify(geom.ports) !== JSON.stringify(wantedPorts)) {
         throw new Error('Rendered ports do not match live passport ' + id + ': ' + JSON.stringify(geom.ports));
       }
-      const wantedLabels = [...(block.inputs || []), ...(block.outputs || [])].map((port) => String(port.label || port.id));
+      // В режиме code portRow выводит id порта, даже если в паспорте есть
+      // человеческая подпись label (она работает в режиме «Понятно»).
+      const wantedLabels = [...(block.inputs || []), ...(block.outputs || [])].map((port) => String(port.id));
       // FBD shows the short human label "int" for passport type "integer"
       // (fbd-panels.js portRow), while data-type stays "integer". Validate the
       // visible labels the same way the renderer writes them.

@@ -41,10 +41,11 @@ public partial class App : Application
             UiSettingsStore.Load(AppContext.BaseDirectory);
             var kit = UiSettingsStore.Current;
 
-            // Единая тема программы: четыре JSON в web/themes (LUMA-1, VECTRA-9,
-            // KIBER-7 и дополнительная QUBIT-11). Выбор хранится в config.json → theme.
-            ThemeManager.Initialize(Path.Combine(AppContext.BaseDirectory, "web", "themes"));
-            ThemeManager.Apply(AppConfig.ReadTheme(AppContext.BaseDirectory));
+            // Системные темы пришли из Kit. Прикладной WebView-холст получает
+            // цветовые пресеты из своего каталога color-presets через адаптер.
+            ThemeManager.Initialize(Path.Combine(AppContext.BaseDirectory, "web", "color-presets"));
+            string kitMode = BuildInfo.Full.Contains('+') ? BuildInfo.Full[(BuildInfo.Full.IndexOf('+') + 1)..] : "release";
+            KitUi.Initialize(AppConfig.ProgramId, AppConfig.Version, kitMode);
 
             // Главное окно собираем сразу (API, проект, схема — всё готово), но
             // desktop.MainWindow назначаем только при показе: иначе Avalonia сама

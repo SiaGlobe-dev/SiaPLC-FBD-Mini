@@ -1,0 +1,72 @@
+{
+  "format": "siaplc/passport/1",
+  "license": "MIT License · Copyright (c) 2026 Elena Me · SiaPLC-AiStudio / SiaPLC-FBD-Mini (SiaGlobe, SiaPLC) · Source: https://siaplc.ru",
+  "kind": "logic",
+  "category": "hmi",
+  "scope": "standard",
+  "group": "web",
+  "id": "hmi.weather_icon",
+  "version": "1.0.0",
+  "status": "visual",
+  "name": "Погода по коду",
+  "human": {
+    "icon": "🌦",
+    "problem": "На панели нужно показать иконку погоды, которую выбрала схема: не число, а понятный знак.",
+    "how": "Берёт номер команды 1…14 и публикует его под своим ключом. Виджет weather_icon превращает команду в иконку SiaPogoda или в авторский эмодзи.",
+    "tip": "Подайте на value выход CV счётчика CTU: 1 — ясно, 10 — гроза, 14 — радуга. 0 — «нет команды»."
+  },
+  "purpose": "публикует на панели номер команды для виджета погодной иконки",
+  "inputs": [
+    {
+      "id": "value",
+      "type": "real",
+      "label": "код",
+      "description": "Номер команды 1…14. Ноль или число вне диапазона показывает «нет команды»."
+    }
+  ],
+  "outputs": [],
+  "parameters": {
+    "title": {
+      "type": "string",
+      "title": "Название в схеме",
+      "default": "Погода на панели"
+    },
+    "key": {
+      "type": "string",
+      "title": "Ключ погоды",
+      "default": "weather_code",
+      "description": "По этому ключу виджет weather_icon находит числовую команду в живой панели."
+    }
+  },
+  "widget": "weather_icon",
+  "binding": {
+    "role": "output",
+    "kind": "source",
+    "valueType": "number",
+    "actions": []
+  },
+  "card": {
+    "lines": [
+      "{title} · ключ {key}",
+      "{purpose}"
+    ]
+  },
+  "codegenKey": "weather-icon",
+  "codegen": {
+    "class": "WebPage",
+    "snippet": "blocks/web_page.cpp.tpl",
+    "init": "begin",
+    "update": "update",
+    "constructor": "(@key)",
+    "inputs": {
+      "value": {
+        "type": "real",
+        "method": "setNumber"
+      }
+    },
+    "libraries": [],
+    "outputs": {},
+    "state": {}
+  },
+  "short": "WX"
+}

@@ -166,6 +166,9 @@
     "hotkeys.act.simulate": "Запустить или остановить симуляцию схемы",
     "hotkeys.key.wheel": "Колесо мыши",
     "hotkeys.key.middle": "СКМ",
-    "hotkeys.key.drag": "перетаскивание"
+    "hotkeys.key.drag": "перетаскивание",
+    "blockHelp.pinTitle": "Что означают подписи на кубике",
+    "blockHelp.input": "Вход",
+    "blockHelp.output": "Выход"
   }
 }

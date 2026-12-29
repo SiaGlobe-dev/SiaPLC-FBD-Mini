@@ -24,6 +24,8 @@ using SiaPLC.FbdMini.Models;
 using SiaPLC.FbdMini.Services;
 using SiaPLC.FbdMini.Services.UpdateCheck;
 using SiaPLC.FbdMini.ViewModels;
+using SiaGlobe.UI.Kit.Controls;
+using SiaGlobe.UI.Kit.Icons;
 
 namespace SiaPLC.FbdMini.Views;
 
@@ -56,6 +58,10 @@ public partial class MainWindow : ChromeWindow
     private Button? _buildButton;
     private Button? _flashButton;
     private Button? _pageButton;
+    private ScrollViewer? _kitActionsHost;
+    private readonly List<Control> _toolbarMetricControls = new();
+    private readonly List<Control> _toolbarSquareControls = new();
+    private Border? _typeModeBox;
     private Button? _updateButton;
     private string _chromeTitle = string.Empty;
     private TextBlock? _chromeTitleBlock;
@@ -87,8 +93,9 @@ public partial class MainWindow : ChromeWindow
     private bool _panelsNoText;
     private ToggleButton? _serialToggle;
     private ToggleButton? _monitorToggle;
-    private ToggleButton? _plainTypeModeToggle;
-    private ToggleButton? _codeTypeModeToggle;
+    private Button? _plainTypeModeToggle;
+    private Button? _codeTypeModeToggle;
+    private string _portTypeMode = "code";
     private bool _suppressTypeModeEvent;
     private TextBlock? _monitorStatus;
     private Button? _undoButton;
@@ -203,6 +210,13 @@ public partial class MainWindow : ChromeWindow
         _ideas = new IdeaService(AppContext.BaseDirectory);
 
         InitializeComponent();
+        // Шапка и подвал — SiaGlobe.UI.Kit, как в SiaBlank: дискетка, языки
+        // списком, темы списком, иконки действий только из канона ICON-NNN.
+        EnableKitShellHeader();
+        StatusFooter.IsVisible = false;
+        ApplyKitHeaderLayout();
+        KitUi.CommandHandler = ExecuteKitCommand;
+        Runtime.Changed += OnKitStateChanged;
 
         // Основная форма — прямоугольная и с заметной акцентной рамкой.
         // Нативная рамка BorderOnly + ExtendClientArea даёт виндовое изменение
@@ -216,6 +230,8 @@ public partial class MainWindow : ChromeWindow
 
         // Язык — до сборки окна: подписи кнопок сразу берутся из пакета.
         Loc.Init(AppContext.BaseDirectory);
+        if (Runtime is not null && !string.Equals(Loc.Language, Runtime.State.Language, StringComparison.OrdinalIgnoreCase))
+            Loc.SetLanguage(AppContext.BaseDirectory, Runtime.State.Language);
 
         // Сохранённый выбор монитора (COM-порт и скорость). Он только подставляется
         // в список; сам порт при запуске не открывается.
@@ -378,6 +394,134 @@ public partial class MainWindow : ChromeWindow
         KeyDown += OnWindowKeyDown;
     }
 
+    /// <summary>Команды канонических кнопок шапки SiaGlobe.UI.Kit.</summary>
+    private string? ExecuteKitCommand(string command)
+    {
+        switch (command)
+        {
+            case "file.save": PostJson("{\"type\":\"cmd:save\"}"); break;
+            case "file.save_as": PostJson("{\"type\":\"cmd:save-as\"}"); break;
+            case "app.projects": ToggleProjects(); break;
+            case "app.idea": ToggleIdeas(); break;
+            case "app.panel": OpenPanelEditor(); break;
+            case "app.pult": OpenHmi(); break;
+            case "app.extra": ToggleForm(); break;
+            case "app.bottom": ToggleBottomEdge(); break;
+            case "app.hotkeys": PostJson("{\"type\":\"cmd:hotkeys\"}"); break;
+            case "app.help": OpenAtlasInBrowser(); break;
+            case "updates.check": StartManualSiaUpdater(); break;
+        }
+        return null;
+    }
+
+    /// <summary>Язык и видимость чувствительных данных приходят из общего состояния Kit.</summary>
+    private void OnKitStateChanged() => Dispatcher.UIThread.Post(() =>
+    {
+        try
+        {
+            if (Runtime is null) return;
+            if (!string.Equals(Loc.Language, Runtime.State.Language, StringComparison.OrdinalIgnoreCase))
+                ChangeLanguage(Runtime.State.Language);
+            UpdateProjectPath();
+        }
+        catch (Exception ex) { Log.Write("Kit state: " + ex.Message); }
+    });
+
+    /// <summary>
+    /// Шапка Kit по старой логике FBD: действия программы — слева от выбора языка,
+    /// переключатели языка и темы — по центру справа, а системные кнопки окна —
+    /// всегда последними. Раньше все действия манифеста стояли в одной правой группе;
+    /// при двенадцати кнопках она выталкивала «свернуть / развернуть / закрыть» за край.
+    /// Здесь только переставляем штатные кнопки Kit — внешний вид и подсказки остаются китовыми.
+    /// </summary>
+    private void ApplyKitHeaderLayout()
+    {
+        var center = HeaderGrid.Children.OfType<StackPanel>()
+            .FirstOrDefault(child => Grid.GetColumn(child) == 1);
+        if (center is null) return;
+
+        // ChromeWindow исторически скрывает HeaderRight своим свойством слота диалога;
+        // у главной формы правая группа — штатная панель SiaShellWindow из Kit,
+        // уже лежащая в третьей колонке HeaderGrid.
+        var right = HeaderGrid.Children.OfType<StackPanel>()
+            .FirstOrDefault(child => Grid.GetColumn(child) == 2);
+        if (right is null) return;
+        // Первые N кнопок правой группы — действия манифеста (кроме двух встроенных Kit:
+        // updates.check и settings.open). Их и переносим в прикладную левую группу.
+        int appActions = Math.Max(0, Runtime.Descriptor.HeaderActions.Count - 2);
+        var actions = right.Children
+            .OfType<Button>()
+            .Where(button => button.Classes.Contains("headerIcon") || button.Classes.Contains("headerText"))
+            .Take(appActions)
+            .ToList();
+        var bar = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+            Spacing = 0,
+        };
+        foreach (var button in actions)
+        {
+            right.Children.Remove(button);
+            // У последнего действия манифеста был увеличенный отступ до системных кнопок —
+            // в левой группе он не нужен.
+            button.Margin = new Thickness(0, 0, 2, 0);
+            bar.Children.Add(button);
+        }
+        AutomationProperties.SetAutomationId(bar, "HeaderAppActions");
+
+        // Язык и тему ведёт Kit. Ставим их в правую группу перед действиями и системными
+        // кнопками, как в прежней шапке FBD: слева — работа со схемой, справа — вид и сервис.
+        HeaderGrid.Children.Remove(center);
+        center.Margin = new Thickness(0, 0, 4, 0);
+        right.Children.Insert(0, center);
+
+        // Заголовок — по своему размеру, действия занимают свободную полосу и при нехватке
+        // ширины прокручиваются, а правая группа (включая крестик) никогда не уезжает за экран.
+        HeaderGrid.ColumnDefinitions.Clear();
+        HeaderGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        HeaderGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        HeaderGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var barHost = new ScrollViewer
+        {
+            Content = bar,
+            // При 140 % и крупном шрифте полоса действий может не уместиться: горизонтальная
+            // прокрутка оставляет все команды доступными вместо молчаливого обрезания.
+            HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+            // Занимает всю свободную полосу между названием и правой группой: после смены
+            // темы/языка текстовая кнопка чуть меняет ширину, и прежняя «ширина по содержимому»
+            // могла обрезать последний значок до перезапуска.
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(10, 0, 0, 0),
+            IsTabStop = false,
+        };
+        AutomationProperties.SetAutomationId(barHost, "HeaderAppActionsHost");
+        _kitActionsHost = barHost;
+        Grid.SetColumn(barHost, 1);
+        HeaderGrid.Children.Add(barHost);
+        Grid.SetColumn(right, 2);
+    }
+
+    /// <summary>
+    /// Текстовая кнопка при смене языка или темы может изменить ширину на несколько пикселей.
+    /// Прокручиваемая полоса действий обязана перемерить себя, иначе правый значок (справка)
+    /// остаётся обрезанным до перезапуска.
+    /// </summary>
+    private void RefreshKitHeaderActionsWidth()
+    {
+        if (_kitActionsHost is null) return;
+        _kitActionsHost.InvalidateMeasure();
+        _kitActionsHost.InvalidateArrange();
+        HeaderGrid.InvalidateMeasure();
+        Dispatcher.UIThread.Post(() =>
+        {
+            _kitActionsHost?.InvalidateMeasure();
+            _kitActionsHost?.InvalidateArrange();
+        }, DispatcherPriority.Background);
+    }
+
     /// <summary>Адрес из строки журнала платы: «FBD:IP=192.168.100.17».</summary>
     private static string? BoardIpFromSerial(string text)
     {
@@ -416,18 +560,16 @@ public partial class MainWindow : ChromeWindow
         if (namedIp is not null)
         {
             _board.RememberHost(namedIp);
-            SessionLog.System("плата назвала адрес: " + SerialPrivacy.Mask(namedIp));
+            SessionLog.System("плата назвала адрес: " + namedIp);
             // Если пульт уже открыт на старой плате — переводим его на новый адрес.
             Dispatcher.UIThread.Post(() => _hmiWindow?.UseBoardHost(namedIp));
         }
 
-        // В журнал и окно уходят только замаскированные сетевые данные:
-        // IP → 192.168.***.***, MAC/SSID/пароли → звёздочки.
-        var safeText = SerialPrivacy.Mask(text, AppContext.BaseDirectory);
+        // Сетевые данные платы показываем в Serial-мониторе полностью, без маскировки.
         PostJson(JsonSerializer.Serialize(new Dictionary<string, object?>
         {
             ["type"] = "serial-data",
-            ["text"] = safeText
+            ["text"] = text
         }));
     }
 
@@ -483,12 +625,12 @@ public partial class MainWindow : ChromeWindow
             _serialUiMode = mode;
             if (_serialStateDot is not null)
             {
-                _serialStateDot.Fill = mode switch
+                _serialStateDot.Themed(Avalonia.Controls.Shapes.Shape.FillProperty, mode switch
                 {
-                    "monitor" => ThemeManager.Br("ThGreenBrush"),
-                    "flashing" => ThemeManager.Br("ThBlueBrush"),
-                    _ => ThemeManager.Br("ThMutedBrush"),
-                };
+                    "monitor" => "FlGreenBrush",
+                    "flashing" => "FlBlueBrush",
+                    _ => "FlMutedBrush",
+                });
             }
         }
 
@@ -554,6 +696,45 @@ public partial class MainWindow : ChromeWindow
     }
 
     // ── глобальные параметры кита настроек ─────────────────────────────────
+    /// <summary>Высота строки панели: 36 при основном тексте 20 px и растёт вместе с BaseFontSize.</summary>
+    private static double ToolbarRowHeight => Math.Max(36, Math.Ceiling(UiSettingsStore.Current.FontSize) + 16);
+
+    private void TrackToolbar(Control control, bool square = false)
+    {
+        if (!_toolbarMetricControls.Contains(control)) _toolbarMetricControls.Add(control);
+        if (square && !_toolbarSquareControls.Contains(control)) _toolbarSquareControls.Add(control);
+        ApplyToolbarMetrics();
+    }
+
+    /// <summary>
+    /// Единая метрика всех кнопок, переключателей и списков рабочей панели:
+    /// одна высота строки, квадратные иконочные кнопки и та же высота у сегментов.
+    /// </summary>
+    private void ApplyToolbarMetrics()
+    {
+        double row = ToolbarRowHeight;
+        foreach (var control in _toolbarMetricControls)
+        {
+            control.Height = row;
+            control.MinHeight = row;
+        }
+        foreach (var control in _toolbarSquareControls)
+        {
+            control.Width = row;
+            control.MinWidth = row;
+        }
+        if (_typeModeBox is not null)
+        {
+            _typeModeBox.Height = row;
+        }
+        foreach (var half in new[] { _plainTypeModeToggle, _codeTypeModeToggle })
+        {
+            if (half is null) continue;
+            half.Height = Math.Max(24, row - 6);
+            half.MinHeight = Math.Max(24, row - 6);
+        }
+    }
+
     /// <summary>
     /// Размер шрифта и масштаб формы приходят из ui.json кита настроек.
     /// Шрифт задаём окну (наследуется всеми контролами), масштаб — общим
@@ -565,6 +746,7 @@ public partial class MainWindow : ChromeWindow
         var zoom = ui.Zoom > 0 ? ui.Zoom : 1.0;
 
         FontSize = font;
+        ApplyToolbarMetrics();
 
         // Форма «Доп. настройки» живёт в своём окне: шрифт кита ей передаём вручную,
         // иначе после смены размера шрифта она осталась бы мелкой.
@@ -1041,7 +1223,6 @@ public partial class MainWindow : ChromeWindow
             Height = 30,
             FontSize = 13,
             FontWeight = Avalonia.Media.FontWeight.Normal,
-            Classes = { "tool" },
             ItemsSource = names,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
         };
@@ -1107,6 +1288,9 @@ public partial class MainWindow : ChromeWindow
             ApplyKitLook(UiSettingsStore.Current);
             RefreshThemePicker();
             RefreshThemeDecorations();
+            PaintTypeModeOptions();
+            UpdateMonitorGlyph();
+            RefreshKitHeaderActionsWidth();
             SendThemeToWeb();
         }
         catch (Exception ex)
@@ -1148,6 +1332,7 @@ public partial class MainWindow : ChromeWindow
         // диалоги. Новое окно подключится само через UiLocalizer.Attach.
         UiLocalizer.ReapplyAll();
         UpdateMonitorGlyph();
+        RefreshKitHeaderActionsWidth();
         _vm.RefreshLanguageFooter();
         RefreshLanguageButtons();
         if (_hotkeysButton is not null)
@@ -1198,7 +1383,7 @@ public partial class MainWindow : ChromeWindow
     }
 
     // Контуры значков — по Стандарту №1 (сетка 24×24, штрих 1.75, круглые концы),
-    // как в наборе SiaButtonKit.Icons: шрифтовые глифы не дублируем.
+            // как в штатном наборе значков: шрифтовые глифы не дублируем.
     private const string PanelSaveIcon =
         "M5 3h9l6 6v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z " +
         "M7 3v5h7V3 M7 21v-7h10v7";
@@ -1290,42 +1475,28 @@ public partial class MainWindow : ChromeWindow
 
         // «Блоки», «Свойства» и «Вписать» живут на третьей панели, под этой:
         // там вид схемы, а здесь — работа с проектом, портом и сборкой.
-        _undoButton = ToolButton("↶", "Отменить действие (Ctrl+Z)", () => PostJson("{\"type\":\"cmd:undo\"}"));
+        _undoButton = SiaIconButton("ICON-044", "Отменить действие (Ctrl+Z)", () => PostJson("{\"type\":\"cmd:undo\"}"));
         _undoButton.IsEnabled = false;
         host.Children.Add(_undoButton);
-        _redoButton = ToolButton("↷", "Опять вернуть (Ctrl+Y / Ctrl+Shift+Z)", () => PostJson("{\"type\":\"cmd:redo\"}"));
+        _redoButton = SiaIconButton("ICON-045", "Опять вернуть (Ctrl+Y / Ctrl+Shift+Z)", () => PostJson("{\"type\":\"cmd:redo\"}"));
         _redoButton.IsEnabled = false;
         host.Children.Add(_redoButton);
 
-        // «Снимок» на рабочей полосе — снимок всего окна программы и путь к файлу.
-        host.Children.Add(ToolButton("📷", "Снимок программы в папку проекта",
-            () => _ = SaveProgramShotWithNoticeAsync("кнопка")));
-
-        // Рядом с камерой — отдельная съёмка FBD. Только холст схемы, без панелей окна:
-        // свежий файл из папки «Скриншот FBD» диспетчер проектов показывает вторым превью.
-        var shotFbdQuick = ToolButton("▦",
-            "Скриншот FBD — только холст схемы в папку проекта «Скриншот FBD»",
-            () => _ = SaveFbdShotAsync("кнопка Скриншот FBD на главной форме"));
-        AutomationProperties.SetAutomationId(shotFbdQuick, "FbdShotQuick");
-        AutomationProperties.SetName(shotFbdQuick, "Скриншот FBD");
-        host.Children.Add(shotFbdQuick);
-
-        // Подписи типов и выбор страницы — сразу справа от левой группы (после
-        // «Скриншот FBD»), через стандартный разделитель. Центральная колонка
-        // больше не держит их посреди панели: свободное место уходит вправо.
+        // Снимки программы и холста живут в скрываемой панели «Доп. настройки»:
+        // основная рабочая полоса не перегружается редкими действиями.
+        // Подписи типов и выбор страницы — сразу справа от отмены и повтора,
+        // через стандартный разделитель. Свободное место уходит вправо.
         host.Children.Add(ToolSeparator());
         host.Children.Add(BuildPortTypeModeSwitch());
         // Спецификация — перед переключателем страниц: компактная контурная
         // иконка таблицы, без подписи, подсказка переводится UiLocalizer.
-        var specButton = ToolIconButton(
+        var specButton = SiaIconButton("ICON-047",
             "Спецификация блоков схемы: таблица, фильтр, экспорт XLSX и TXT",
-            SpecificationIconGeometry,
-            () => PostJson("{\"type\":\"cmd:specification\"}"),
-            glyphSize: 24);
+            () => PostJson("{\"type\":\"cmd:specification\"}"));
         AutomationProperties.SetAutomationId(specButton, "BlockSpecification");
         AutomationProperties.SetName(specButton, Loc.T("Спецификация блоков схемы"));
         host.Children.Add(specButton);
-        _pageButton = ToolButton("Страница 1 ▾", "Страницы схемы: выбрать, создать, переименовать или перенести выбранные блоки",
+        _pageButton = ToolButton("Страница 1", "Страницы схемы: выбрать, создать, переименовать или перенести выбранные блоки",
             () => PostJson("{\"type\":\"cmd:pages-panel\"}"));
         AutomationProperties.SetAutomationId(_pageButton, "PagesSwitch");
         host.Children.Add(_pageButton);
@@ -1335,9 +1506,8 @@ public partial class MainWindow : ChromeWindow
 
         // «Вписать» — компактная контурная иконка по Стандарту №1 (как «Вписать по ширине»
         // в SiaDeskClient): вертикальные стенки, стрелки в обе стороны и центральная линия.
-        var fit = ToolIconButton("Вписать схему в окно (F4)", FitIconGeometry,
+        var fit = SiaIconButton("ICON-046", "Вписать схему в окно (F4)",
             () => PostJson("{\"type\":\"cmd:fit\"}"));
-        fit.Classes.Add("accent-tool");
         AutomationProperties.SetAutomationId(fit, "FitCanvas");
         AutomationProperties.SetName(fit, "Вписать схему в окно");
         right.Children.Add(fit);
@@ -1355,12 +1525,16 @@ public partial class MainWindow : ChromeWindow
 
         right.Children.Add(ToolLabel("Порт"));
 
+        double row = ToolbarRowHeight;
         _portBox = new ComboBox
         {
-            // Ровно под COM125: текст + стрелка + отступы, без пустой ширины.
-            MinWidth = 104,
-            MaxWidth = 104,
-            Classes = { "tool" },
+            // Ширина по содержимому: COM6, COM12 и более длинные имена не режутся у стрелки.
+            MinWidth = 112,
+            Height = row,
+            MinHeight = row,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
             PlaceholderText = "порт не выбран"
         };
         ToolTip.SetTip(_portBox, "COM-порт для прошивки и Serial-монитора");
@@ -1375,8 +1549,9 @@ public partial class MainWindow : ChromeWindow
         };
         right.Children.Add(_portBox);
         AutomationProperties.SetAutomationId(_portBox, "Port");
+        TrackToolbar(_portBox);
 
-        var refreshPorts = ToolButton("⟳", "Обновить список COM-портов", () => RefreshPorts(initial: false));
+        var refreshPorts = SiaIconButton("ICON-001", "Обновить список COM-портов", () => RefreshPorts(initial: false));
         AutomationProperties.SetAutomationId(refreshPorts, "PortRefresh");
         right.Children.Add(refreshPorts);
 
@@ -1384,9 +1559,9 @@ public partial class MainWindow : ChromeWindow
         {
             Width = 9,
             Height = 9,
-            Fill = ThemeManager.Br("ThMutedBrush"),
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
         };
+        _serialStateDot.Themed(Avalonia.Controls.Shapes.Shape.FillProperty, "FlMutedBrush");
         _serialStateBadge = new Border
         {
             Padding = new Avalonia.Thickness(4),
@@ -1397,6 +1572,7 @@ public partial class MainWindow : ChromeWindow
         ToolTip.SetTip(_serialStateBadge, "COM-порт свободен");
         AutomationProperties.SetAutomationId(_serialStateBadge, "SerialStateDot");
         right.Children.Add(_serialStateBadge);
+        TrackToolbar(_serialStateBadge);
 
         right.Children.Add(ToolSeparator());
 
@@ -1407,11 +1583,11 @@ public partial class MainWindow : ChromeWindow
         right.Children.Add(_buildButton);
         AutomationProperties.SetAutomationId(_buildButton, "Build");
 
-        // «Прошить» — главная синяя кнопка: собрать и залить в выбранную плату.
+        // «Прошить» — главное акцентное действие: FlAccentBrush + FlLogoFgBrush из темы.
         // Порт не выбран — кнопка остаётся на месте, но приглушена и объясняет, чего ждёт.
         _flashButton = ToolButton("Прошить", "Собрать и залить прошивку в выбранную плату",
             () => PostJson("{\"type\":\"cmd:build\",\"port\":" + JsonSerializer.Serialize(_vm.SelectedPort ?? string.Empty) + "}"),
-            "primary");
+            "accent");
         right.Children.Add(_flashButton);
         AutomationProperties.SetAutomationId(_flashButton, "Flash");
 
@@ -1420,10 +1596,17 @@ public partial class MainWindow : ChromeWindow
 
         // Симуляция схемы: крупная плеерная иконка ▶ / ■ без текста, подсказка — в tooltip.
         _monitorToggle = ToolToggle(string.Empty, false, MonitorHint(false), ToggleMonitor);
-        _monitorToggle.MinWidth = 40;
+        _monitorToggle.Classes.Set("ghost", false);
+        _monitorToggle.Classes.Add("toolbarNeutral");
+        _monitorToggle.Width = row;
+        _monitorToggle.Height = row;
+        _monitorToggle.MinWidth = row;
+        _monitorToggle.MinHeight = row;
         _monitorToggle.Padding = new Thickness(0);
         _monitorToggle.HorizontalContentAlignment = HorizontalAlignment.Center;
         _monitorToggle.VerticalContentAlignment = VerticalAlignment.Center;
+        _monitorToggle.VerticalAlignment = VerticalAlignment.Center;
+        _monitorToggle.Themed(TemplatedControl.CornerRadiusProperty, "FlButtonRadius");
         _monitorToggle.IsCheckedChanged += (_, _) => UpdateMonitorGlyph();
         AutomationProperties.SetAutomationId(_monitorToggle, "Simulation");
         AutomationProperties.SetName(_monitorToggle, "Симуляция схемы");
@@ -1431,6 +1614,7 @@ public partial class MainWindow : ChromeWindow
             _vm.ShowFlash(MonitorHint(_monitorToggle?.IsChecked == true));
         UpdateMonitorGlyph();
         right.Children.Add(_monitorToggle);
+        TrackToolbar(_monitorToggle, square: true);
 
         // Статус рядом с кнопкой: подключение, IP и число сигналов либо ошибка связи.
         // Это IP платы, а не выбранный COM-порт.
@@ -1468,11 +1652,7 @@ public partial class MainWindow : ChromeWindow
             "Машинные типы как в паспортах: bool, int, real, string",
             "bool");
 
-        var current = AppConfig.NormalizePortTypeMode(AppConfig.PortTypeMode);
-        _suppressTypeModeEvent = true;
-        _plainTypeModeToggle.IsChecked = current == "plain";
-        _codeTypeModeToggle.IsChecked = current == "code";
-        _suppressTypeModeEvent = false;
+        _portTypeMode = AppConfig.NormalizePortTypeMode(AppConfig.PortTypeMode);
 
         var stack = new StackPanel
         {
@@ -1480,11 +1660,23 @@ public partial class MainWindow : ChromeWindow
             Spacing = 1,
             Children = { _plainTypeModeToggle, _codeTypeModeToggle }
         };
+        // Сегментный переключатель: цвета и радиус — живые ресурсы активной темы Kit.
+        // Локальных цветов нет, поэтому VECTRA-9 после переключения не оставляет светлую рамку.
+        double row = ToolbarRowHeight;
         var box = new Border
         {
-            Classes = { "ptype-switch" },
-            Child = stack
+            Child = stack,
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(2),
+            Height = row,
+            VerticalAlignment = VerticalAlignment.Center,
         };
+        box.Themed(Border.BackgroundProperty, "FlPanelAltBrush");
+        box.Themed(Border.BorderBrushProperty, "FlLineStrongBrush");
+        box.Themed(Border.CornerRadiusProperty, "FlButtonRadius");
+        _typeModeBox = box;
+        TrackToolbar(box);
+        PaintTypeModeOptions();
         ToolTip.SetTip(box, "Подписи типов контактов: Да/Нет, Целое, Дробное, Строка ↔ bool, int, real, string. Переключение меняет только подписи на карточках.");
         AutomationProperties.SetAutomationId(box, "PortTypeSwitch");
         return box;
@@ -1503,7 +1695,7 @@ public partial class MainWindow : ChromeWindow
 
         var full = string.IsNullOrWhiteSpace(name) ? "Страница 1" : name.Trim();
         var shown = full.Length > 28 ? full[..27] + "…" : full;
-        _pageButton.Content = shown + " ▾";
+        _pageButton.Content = shown;
         var total = Math.Max(1, count);
         var ordinal = Math.Max(1, Math.Min(index, total));
         var tip = "Страница " + ordinal + " из " + total;
@@ -1515,54 +1707,58 @@ public partial class MainWindow : ChromeWindow
         ToolTip.SetTip(_pageButton, tip);
     }
 
-    private ToggleButton TypeModeOption(string text, string mode, string automationId, string tip, string name)
+    private Button TypeModeOption(string text, string mode, string automationId, string tip, string name)
     {
-        var toggle = new ToggleButton
+        double halfHeight = Math.Max(24, ToolbarRowHeight - 6);
+        var toggle = new Button
         {
             Content = text,
-            Classes = { "ptype-option" }
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(10, 0),
+            Height = halfHeight,
+            MinHeight = halfHeight,
+            MinWidth = 0,
+            FontWeight = Avalonia.Media.FontWeight.Normal,
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
         };
         AutomationProperties.SetAutomationId(toggle, automationId);
         AutomationProperties.SetName(toggle, name);
         ToolTip.SetTip(toggle, tip);
-        toggle.IsCheckedChanged += (_, _) =>
+        toggle.Click += (_, _) =>
         {
-            if (_suppressTypeModeEvent)
-            {
-                return;
-            }
-
-            if (toggle.IsChecked == true)
-            {
-                SetPortTypeMode(mode, persist: true);
-            }
-            else
-            {
-                // Второй щелчок по уже выбранной половине не оставляет переключатель
-                // без выбора: возвращаем галочку на место.
-                _suppressTypeModeEvent = true;
-                toggle.IsChecked = true;
-                _suppressTypeModeEvent = false;
-            }
+            // Повторный щелчок по выбранной половине ничего не меняет — режим всегда один из двух.
+            if (_portTypeMode == mode) return;
+            _suppressTypeModeEvent = true;
+            SetPortTypeMode(mode, persist: true);
+            _suppressTypeModeEvent = false;
+            PaintTypeModeOptions();
         };
         return toggle;
+    }
+
+    /// <summary>Оформление двух половинок «Да/Нет | bool» китовыми токенами вместо синего Fluent.</summary>
+    private void PaintTypeModeOptions()
+    {
+        foreach (var toggle in new[] { _plainTypeModeToggle, _codeTypeModeToggle })
+        {
+            if (toggle is null) continue;
+            bool active = string.Equals(_portTypeMode, ReferenceEquals(toggle, _plainTypeModeToggle) ? "plain" : "code", StringComparison.Ordinal);
+            // Активная половина — FlAccentBrush + FlLogoFgBrush (в VECTRA-9 тёмный текст на бирюзе).
+            // Неактивная растворяется в FlPanelAltBrush; радиус — FlButtonRadius (в VECTRA-9 ноль).
+            toggle.Themed(TemplatedControl.BackgroundProperty, active ? "FlAccentBrush" : "FlPanelAltBrush");
+            toggle.Themed(TemplatedControl.ForegroundProperty, active ? "FlLogoFgBrush" : "FlTextBrush");
+            toggle.Themed(TemplatedControl.CornerRadiusProperty, "FlButtonRadius");
+            toggle.BorderBrush = Avalonia.Media.Brushes.Transparent;
+        }
     }
 
     private void SetPortTypeMode(string mode, bool persist)
     {
         var normalized = AppConfig.NormalizePortTypeMode(mode);
-        _suppressTypeModeEvent = true;
-        if (_plainTypeModeToggle is not null)
-        {
-            _plainTypeModeToggle.IsChecked = normalized == "plain";
-        }
-
-        if (_codeTypeModeToggle is not null)
-        {
-            _codeTypeModeToggle.IsChecked = normalized == "code";
-        }
-
-        _suppressTypeModeEvent = false;
+        _portTypeMode = normalized;
+        PaintTypeModeOptions();
         if (persist)
         {
             AppConfig.SavePortTypeMode(normalized);
@@ -1963,7 +2159,7 @@ public partial class MainWindow : ChromeWindow
 
         string message;
         string hint;
-        Avalonia.Media.IBrush brush;
+        string brushKey;
         switch (state)
         {
             case "live":
@@ -1971,111 +2167,114 @@ public partial class MainWindow : ChromeWindow
                 // Полная фраза — в подсказке при наведении.
                 message = host.Length > 0 ? host + " · " + count : count + " сигналов";
                 hint = (host.Length > 0 ? host + " · " : string.Empty) + count + " сигналов платы";
-                brush = ThemeManager.Br("ThGreenBrush");
+                brushKey = "FlGreenBrush";
                 break;
             case "connecting":
                 message = "подключение…";
                 hint = "монитор: подключаюсь к плате";
-                brush = ThemeManager.Br("ThMutedBrush");
+                brushKey = "FlMutedBrush";
                 break;
             case "error":
                 message = text.Length > 0 ? text : "нет связи с платой";
                 hint = message;
-                brush = ThemeManager.Br("ThAlarmBrush");
+                brushKey = "FlAlarmBrush";
                 break;
             default:
                 message = string.Empty;
                 hint = string.Empty;
-                brush = ThemeManager.Br("ThMutedBrush");
+                brushKey = "FlMutedBrush";
                 break;
         }
 
         _monitorStatus.Text = message;
         _monitorStatus.IsVisible = message.Length > 0;
-        _monitorStatus.Foreground = brush;
+        _monitorStatus.Themed(TextBlock.ForegroundProperty, brushKey);
         ToolTip.SetTip(_monitorStatus, hint);
 
         // Статус монитора меняет ширину панели команд — бейдж цели пересчитываем.
         LayoutTargetBadge();
     }
 
-    private static TextBlock ToolLabel(string text) => new()
+    private static TextBlock ToolLabel(string text)
     {
-        Text = text,
-        Classes = { "toolbar-label" },
-        VerticalAlignment = VerticalAlignment.Center
-    };
+        var label = new TextBlock
+        {
+            Text = text,
+            FontWeight = Avalonia.Media.FontWeight.Normal,
+            Classes = { "toolbar-label" },
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        label.Themed(TextBlock.ForegroundProperty, "FlTextBrush");
+        label.Themed(TextBlock.FontSizeProperty, "FlFontBody");
+        return label;
+    }
 
-    private static Control ToolSeparator() => new Border
+    private static Control ToolSeparator()
     {
-        Width = 1,
-        Height = 22,
-        Margin = new Avalonia.Thickness(4, 0),
-            Background = ThemeManager.Br("ThLineBrush"),
-        VerticalAlignment = VerticalAlignment.Center
-    };
+        var separator = new Border
+        {
+            Width = 1,
+            Height = 22,
+            Margin = new Avalonia.Thickness(4, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        separator.Themed(Border.BackgroundProperty, "FlLineBrush");
+        return separator;
+    }
 
-    // Контурные значки тулбара по Стандарту №1: сетка 24×24, штрих 1.75, круглые концы.
-    private const string FitIconGeometry =
-        "M2,4 L2,20 M22,4 L22,20 M17,8 L21,12 L17,16 M7,8 L3,12 L7,16 M3,12 L21,12";
-    private const string SpecificationIconGeometry =
-        "M3 5 H21 V19 H3 Z M3 9 H21 M9 5 V19 M15 5 V19";
     // Клавиатура: контур корпуса, два ряда клавиш и длинный пробел.
     private const string HotkeysIconGeometry =
         "M4 4 H20 C21.1 4 22 4.9 22 6 V18 C22 19.1 21.1 20 20 20 H4 C2.9 20 2 19.1 2 18 V6 C2 4.9 2.9 4 4 4 Z " +
         "M6 8 H6.01 M10 8 H10.01 M14 8 H14.01 M18 8 H18.01 " +
         "M8 12 H8.01 M12 12 H12.01 M16 12 H16.01 M7 16 H17";
-    private const string PlayIconGeometry = "M8 5 L19 12 L8 19 Z";
-    private const string StopIconGeometry = "M7 7 H17 V17 H7 Z";
-
-    private static Button ToolButton(string text, string tip, Action click, string? extraClass = null)
+    private Button ToolButton(string text, string tip, Action click, string? extraClass = null)
     {
-        var button = new Button { Content = text, Classes = { "tool" } };
-        if (!string.IsNullOrEmpty(extraClass))
+        // Только штатные классы SiaGlobe.UI.Kit: спокойный toolbarNeutral или
+        // toolbarAccent (FlAccentBrush + FlLogoFgBrush).
+        double row = ToolbarRowHeight;
+        var button = new Button
         {
-            button.Classes.Add(extraClass);
-        }
+            Content = text,
+            Height = row,
+            MinHeight = row,
+            Padding = new Thickness(12, 0),
+            FontWeight = Avalonia.Media.FontWeight.Normal,
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+        };
+        if (extraClass == "accent") button.Classes.Add("toolbarAccent");
+        else button.Classes.Add("toolbarNeutral");
 
         ToolTip.SetTip(button, tip);
         button.Click += (_, _) => click();
+        TrackToolbar(button);
         return button;
     }
 
-    private static Button ToolIconButton(string tip, string geometry, Action click, bool filled = false, double glyphSize = 18)
+    /// <summary>Квадратная кнопка-иконка панели: канонический SiaIcon и спокойный toolbarNeutral Kit.</summary>
+    private Button SiaIconButton(string iconId, string tip, Action click, double glyphSize = 20)
     {
-        var glyph = new Avalonia.Controls.Shapes.Path
-        {
-            Data = Avalonia.Media.Geometry.Parse(geometry),
-            Width = glyphSize,
-            Height = glyphSize,
-            Stretch = Avalonia.Media.Stretch.Uniform,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        if (!filled)
-        {
-            glyph.StrokeThickness = 1.75;
-            glyph.StrokeLineCap = Avalonia.Media.PenLineCap.Round;
-            glyph.StrokeJoin = Avalonia.Media.PenLineJoin.Round;
-        }
-
+        double row = ToolbarRowHeight;
+        var icon = new SiaIcon(iconId, glyphSize, "FlTextBrush");
         var button = new Button
         {
-            Content = glyph,
-            Classes = { "tool" },
-            MinWidth = 38,
+            Content = icon,
+            Classes = { "toolbarNeutral" },
+            Width = row,
+            Height = row,
+            MinWidth = row,
+            MinHeight = row,
             Padding = new Thickness(0),
             HorizontalContentAlignment = HorizontalAlignment.Center,
-            VerticalContentAlignment = VerticalAlignment.Center
+            VerticalContentAlignment = VerticalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
         };
-        if (filled)
-            glyph.Bind(Avalonia.Controls.Shapes.Shape.FillProperty,
-                button.GetObservable(TemplatedControl.ForegroundProperty));
-        else
-            glyph.Bind(Avalonia.Controls.Shapes.Shape.StrokeProperty,
-                button.GetObservable(TemplatedControl.ForegroundProperty));
+        AutomationProperties.SetAutomationId(button, iconId);
         ToolTip.SetTip(button, tip);
         button.Click += (_, _) => click();
+        icon.FollowForeground(button.GetObservable(TemplatedControl.ForegroundProperty));
+        TrackToolbar(button, square: true);
         return button;
     }
 
@@ -2088,27 +2287,32 @@ public partial class MainWindow : ChromeWindow
         }
 
         bool running = _monitorToggle.IsChecked == true;
-        var glyph = new Avalonia.Controls.Shapes.Path
-        {
-            Data = Avalonia.Media.Geometry.Parse(running ? StopIconGeometry : PlayIconGeometry),
-            Width = running ? 16 : 20,
-            Height = running ? 16 : 20,
-            Stretch = Avalonia.Media.Stretch.Uniform,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            // Треугольник ▶ оптически сдвигаем на 1 px влево, чтобы его остриё
-            // не казалось прижатым к правому краю кнопки. Квадрат ■ — по центру.
-            RenderTransform = new Avalonia.Media.TranslateTransform(running ? 0 : -1, 0)
-        };
-        glyph.Bind(Avalonia.Controls.Shapes.Shape.FillProperty,
-            _monitorToggle.GetObservable(TemplatedControl.ForegroundProperty));
+        _monitorToggle.Classes.Set("toolbarRunning", running);
+        // Запуск — канонический ICON-049 (прежний треугольник FBD), стоп — ICON-025.
+        var glyph = new SiaIcon(running ? "ICON-025" : "ICON-049", 20,
+            running ? "FlLogoFgBrush" : "FlTextBrush");
         _monitorToggle.Content = glyph;
+        glyph.FollowForeground(_monitorToggle.GetObservable(TemplatedControl.ForegroundProperty));
+        // Активное состояние — акцент Kit с контрастным знаком (в VECTRA-9 тёмный на бирюзе).
+        // В покое локальные кисти сняты, и работает спокойный toolbarNeutral: прозрачный фон.
+        if (running)
+        {
+            _monitorToggle.Themed(TemplatedControl.BackgroundProperty, "FlAccentBrush");
+            _monitorToggle.Themed(TemplatedControl.ForegroundProperty, "FlLogoFgBrush");
+            _monitorToggle.Themed(TemplatedControl.BorderBrushProperty, "FlAccentBrush");
+        }
+        else
+        {
+            _monitorToggle.ClearValue(TemplatedControl.BackgroundProperty);
+            _monitorToggle.ClearValue(TemplatedControl.ForegroundProperty);
+            _monitorToggle.ClearValue(TemplatedControl.BorderBrushProperty);
+        }
         ToolTip.SetTip(_monitorToggle, MonitorHint(running));
     }
 
     private ToggleButton ToolToggle(string text, bool isChecked, string tip, Action<bool> changed)
     {
-        var toggle = new ToggleButton { Content = text, IsChecked = isChecked, Classes = { "tool" } };
+        var toggle = new ToggleButton { Content = text, IsChecked = isChecked, Classes = { "ghost" } };
         ToolTip.SetTip(toggle, tip);
         toggle.IsCheckedChanged += (_, _) =>
         {
@@ -2129,11 +2333,13 @@ public partial class MainWindow : ChromeWindow
     private ToggleButton PanelToggle(string label, bool lineOnLeft, bool isChecked, string tip,
         Action<bool> changed, out TextBlock caption)
     {
+        double row = ToolbarRowHeight;
         var text = new TextBlock
         {
             Text = label,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Avalonia.Thickness(6, 0, 0, 0)
+            Margin = new Avalonia.Thickness(6, 0, 0, 0),
+            FontWeight = Avalonia.Media.FontWeight.Normal
         };
         caption = text;
 
@@ -2142,16 +2348,28 @@ public partial class MainWindow : ChromeWindow
             Orientation = Orientation.Horizontal,
             VerticalAlignment = VerticalAlignment.Center
         };
-        content.Children.Add(SidebarIcon(lineOnLeft));
+        var icon = SidebarIcon(lineOnLeft);
+        content.Children.Add(icon);
         content.Children.Add(text);
+        text.Themed(TextBlock.ForegroundProperty, "FlTextBrush");
 
-        var toggle = new ToggleButton { Content = content, IsChecked = isChecked, Classes = { "tool" } };
+        var toggle = new ToggleButton
+        {
+            Content = content,
+            IsChecked = isChecked,
+            Classes = { "toolbarNeutral" },
+            Height = row,
+            MinHeight = row,
+            Padding = new Thickness(10, 0),
+            FontWeight = Avalonia.Media.FontWeight.Normal,
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+        };
+        toggle.Themed(TemplatedControl.CornerRadiusProperty, "FlButtonRadius");
         // Имя для чтения с экрана и смоук-проверок: в режиме без текста подпись скрыта,
         // но кнопка обязана называться «Блоки»/«Свойства».
         AutomationProperties.SetName(toggle, label);
-        // Значок наследует цвет текста кнопки, иначе на светлой теме он пропадёт.
-        content.Children[0].Bind(Avalonia.Controls.Shapes.Shape.StrokeProperty,
-            toggle.GetObservable(TemplatedControl.ForegroundProperty));
         ToolTip.SetTip(toggle, tip);
         toggle.IsCheckedChanged += (_, _) =>
         {
@@ -2162,6 +2380,7 @@ public partial class MainWindow : ChromeWindow
 
             changed(toggle.IsChecked == true);
         };
+        TrackToolbar(toggle);
         return toggle;
     }
 
@@ -2169,22 +2388,9 @@ public partial class MainWindow : ChromeWindow
     /// Классическая иконка сайдбара: скруглённый прямоугольник и вертикальная
     /// линия у нужного края — слева для «Блоков», справа для «Свойств».
     /// </summary>
-    private static Control SidebarIcon(bool lineOnLeft)
+    private static SiaIcon SidebarIcon(bool lineOnLeft)
     {
-        var divider = lineOnLeft ? "M8 3 V21" : "M16 3 V21";
-        var data = Avalonia.Media.Geometry.Parse(
-            "M5.4 3 H18.6 A2.4 2.4 0 0 1 21 5.4 V18.6 A2.4 2.4 0 0 1 18.6 21 " +
-            "H5.4 A2.4 2.4 0 0 1 3 18.6 V5.4 A2.4 2.4 0 0 1 5.4 3 Z " + divider);
-
-        return new Avalonia.Controls.Shapes.Path
-        {
-            Data = data,
-            StrokeThickness = 1.7,
-            Stretch = Avalonia.Media.Stretch.Uniform,
-            Width = 18,
-            Height = 18,
-            VerticalAlignment = VerticalAlignment.Center
-        };
+        return new SiaIcon(lineOnLeft ? "ICON-050" : "ICON-051", 20, "FlTextBrush");
     }
 
     // ── журнал (эксперимент: форма панели и выезд по кнопке) ───────────────
@@ -2195,40 +2401,30 @@ public partial class MainWindow : ChromeWindow
     /// </summary>
     private Button CreateLogButton()
     {
+        double row = ToolbarRowHeight;
         var button = new Button
         {
-            Content = LogIcon(),
-            Classes = { "tool" },
-            MinWidth = 38,
+            Content = null,
+            Classes = { "toolbarNeutral" },
+            Width = row,
+            Height = row,
+            MinWidth = row,
+            MinHeight = row,
             Padding = new Thickness(0),
             HorizontalContentAlignment = HorizontalAlignment.Center,
-            VerticalContentAlignment = VerticalAlignment.Center
+            VerticalContentAlignment = VerticalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
         };
+        var logIcon = new SiaIcon("ICON-048", 20, "FlTextBrush");
+        button.Content = logIcon;
+        logIcon.FollowForeground(button.GetObservable(TemplatedControl.ForegroundProperty));
         AutomationProperties.SetName(button, "Лог");
         // AutomationId — латиницей: по нему кнопку находят смоук-скрипты без кириллицы.
         AutomationProperties.SetAutomationId(button, "Log");
         ToolTip.SetTip(button, "Журнал: показать или скрыть вывод сборки (Ctrl+L)");
         button.Click += (_, _) => ToggleLog();
+        TrackToolbar(button, square: true);
         return button;
-    }
-
-    /// <summary>Иконка журнала: три линии разной длины — как строки вывода.</summary>
-    private static Control LogIcon()
-    {
-        var lines = new StackPanel { Spacing = 2.5, VerticalAlignment = VerticalAlignment.Center };
-        foreach (var width in new[] { 13.0, 9.0, 11.0 })
-        {
-            lines.Children.Add(new Border
-            {
-                Width = width,
-                Height = 2,
-                CornerRadius = new CornerRadius(1),
-                Background = ThemeManager.Br("ThTextBrush"),
-                HorizontalAlignment = HorizontalAlignment.Left
-            });
-        }
-
-        return lines;
     }
 
     /// <summary>Показать или прибрать журнал: он висит поверх холста, схему не двигает.</summary>
@@ -2248,7 +2444,16 @@ public partial class MainWindow : ChromeWindow
     {
         if (_logButton is not null)
         {
-        _logButton.Background = ThemeManager.Br(_logOpen ? "ThGreenSoftBrush" : "ThPanelAltBrush");
+            if (_logOpen)
+            {
+                _logButton.Themed(TemplatedControl.BackgroundProperty, "FlAccentSoftBrush");
+                _logButton.Themed(TemplatedControl.ForegroundProperty, "FlAccentTextBrush");
+            }
+            else
+            {
+                _logButton.ClearValue(TemplatedControl.BackgroundProperty);
+                _logButton.ClearValue(TemplatedControl.ForegroundProperty);
+            }
         }
 
         if (!_logOpen)
@@ -2374,11 +2579,7 @@ public partial class MainWindow : ChromeWindow
             Content = _logScaleHost
         };
         UiLocalizer.Attach(_logWindow, watchContent: false);
-        _logWindow.Styles.Add(new Avalonia.Markup.Xaml.Styling.StyleInclude(
-            new Uri("avares://SiaPLC-FBD-Mini/"))
-        {
-            Source = new Uri("avares://SiaPLC-FBD-Mini/Views/FormStyles.axaml")
-        });
+        // Стили оболочки и контролов поставляет SiaGlobe.UI.Kit через App.axaml.
 
         // Главное окно сдвинули, растянули или развернули — журнал едет вместе с панелью.
         PositionChanged += (_, _) => PlaceLogWindow();
@@ -3019,7 +3220,6 @@ public partial class MainWindow : ChromeWindow
         {
             ItemsSource = new[] { "8", "12", "16", "24", "32", "48" },
             SelectedItem = "8",
-            Classes = { "tool" },
             MinWidth = 74
         };
         AutomationProperties.SetAutomationId(_gridBox, "GridSize");
@@ -3059,6 +3259,22 @@ public partial class MainWindow : ChromeWindow
         // а место в панели кнопок дороже.
         var background = CreateBackgroundControl();
 
+        // Снимки — редкие действия, поэтому их место в скрываемой панели, а не в рабочем ряду.
+        // Логика, подписи и подсказки прежние; automation id сохранены для смоук-проверок.
+        var shotProgram = ToolButton("Снимок программы", "Снимок программы в папку проекта",
+            () => _ = SaveProgramShotWithNoticeAsync("кнопка"));
+        UiLocalizer.SetText(shotProgram, "toolbar.snapshot_program");
+        UiLocalizer.SetTip(shotProgram, "toolbar.snapshot_program_tip");
+        AutomationProperties.SetAutomationId(shotProgram, "ICON-033");
+        AutomationProperties.SetName(shotProgram, Loc.T("toolbar.snapshot_program"));
+
+        var shotFbd = ToolButton("Скриншот FBD", "Скриншот FBD — только холст схемы в папку проекта «Скриншот FBD»",
+            () => _ = SaveFbdShotAsync("кнопка Скриншот FBD в панели Доп. настройки"));
+        UiLocalizer.SetText(shotFbd, "toolbar.snapshot_fbd");
+        UiLocalizer.SetTip(shotFbd, "toolbar.snapshot_fbd_tip");
+        AutomationProperties.SetAutomationId(shotFbd, "FbdShotQuick");
+        AutomationProperties.SetName(shotFbd, Loc.T("toolbar.snapshot_fbd"));
+
         // «PlatformIO» переехал сюда из рабочей полосы: где лежит комплект и куда его
         // ставить — это настройка, а не ежедневная кнопка рядом со сборкой.
         var platformIo = ToolButton("PlatformIO",
@@ -3074,12 +3290,25 @@ public partial class MainWindow : ChromeWindow
         AutomationProperties.SetAutomationId(clear, "ClearScheme");
         AutomationProperties.SetName(clear, "Очистить схему");
 
-        // Полоса в одну линию. Крестика здесь нет: форму показывает и прячет та же
-        // кнопка «Доп. настройки» на верхней панели. «PlatformIO» и «Очистить схему»
-        // стоят у правого края, между группами тянется пустой столбец.
-        var strip = new Grid
+        // Лента настроек переносит группы, когда окно уже. Раньше при обычной
+        // (не развёрнутой) ширине правые PlatformIO/Очистить и снимки уезжали
+        // за край формы. Крестика здесь нет: форму показывает и прячет та же
+        // кнопка «Доп. настройки» на верхней панели.
+        var strip = new WrapPanel
         {
+            Orientation = Orientation.Horizontal,
             VerticalAlignment = VerticalAlignment.Center
+        };
+        var leftGroup = new WrapPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        var rightGroup = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(12, 0, 0, 0)
         };
         var leftCells = new Control[]
         {
@@ -3095,30 +3324,32 @@ public partial class MainWindow : ChromeWindow
         };
         for (var i = 0; i < leftCells.Length; i++)
         {
-            strip.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-        }
-
-        strip.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(1, GridUnitType.Star)));
-        for (var i = 0; i < rightCells.Length; i++)
-        {
-            strip.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-        }
-
-        for (var i = 0; i < leftCells.Length; i++)
-        {
             var cell = leftCells[i];
-            Grid.SetColumn(cell, i);
             cell.Margin = new Avalonia.Thickness(i == 0 ? 0 : 5, 0, 0, 0);
-            strip.Children.Add(cell);
+            leftGroup.Children.Add(cell);
         }
 
         for (var i = 0; i < rightCells.Length; i++)
         {
             var cell = rightCells[i];
-            Grid.SetColumn(cell, leftCells.Length + 1 + i);
             cell.Margin = new Avalonia.Thickness(i == 0 ? 0 : 5, 0, 0, 0);
-            strip.Children.Add(cell);
+            rightGroup.Children.Add(cell);
         }
+        strip.Children.Add(leftGroup);
+        strip.Children.Add(rightGroup);
+
+        // Снимки — отдельной строкой скрываемой панели: не отнимают ширину у рабочих
+        // настроек и остаются текстовыми кнопками с локализованными подсказками.
+        var shotsRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 6, 0, 0),
+            Children = { shotProgram, shotFbd }
+        };
+        Grid.SetRow(shotsRow, 1);
 
         // Лёгкий сдвиг: контент «доезжает» из-под панели и встаёт на место.
         _formSlide = new Avalonia.Media.TranslateTransform(0, -14);
@@ -3137,6 +3368,7 @@ public partial class MainWindow : ChromeWindow
 
         host.Children.Clear();
         host.Children.Add(strip);
+        host.Children.Add(shotsRow);
 
         ApplyFormState();
     }
@@ -3237,7 +3469,7 @@ public partial class MainWindow : ChromeWindow
         _formHost ??= new Grid
         {
             Margin = new Avalonia.Thickness(12, 8, 12, 8),
-            RowDefinitions = new RowDefinitions("Auto")
+            RowDefinitions = new RowDefinitions("Auto,Auto")
         };
 
         return _formHost;
@@ -3266,7 +3498,9 @@ public partial class MainWindow : ChromeWindow
             Opacity = 0,
             Child = new ScrollViewer
             {
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                // Лента переносит группы сама; горизонтальной прокрутки, которая
+                // прятала бы правые действия за краем формы, здесь нет.
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 Content = FormSurface()
             }
@@ -3303,11 +3537,7 @@ public partial class MainWindow : ChromeWindow
             Content = _formScaleHost
         };
         UiLocalizer.Attach(_formWindow, watchContent: false);
-        _formWindow.Styles.Add(new Avalonia.Markup.Xaml.Styling.StyleInclude(
-            new Uri("avares://SiaPLC-FBD-Mini/"))
-        {
-            Source = new Uri("avares://SiaPLC-FBD-Mini/Views/FormStyles.axaml")
-        });
+        // Прикладная форма использует общие стили ядра из App.axaml.
 
         // Главное окно сдвинули, растянули или развернули — форма едет вместе с панелью.
         PositionChanged += (_, _) => PlaceFormWindow();
@@ -5778,6 +6008,8 @@ public partial class MainWindow : ChromeWindow
         }
 
         _chromeTitle = text;
+        // Подпись под названием — не рекламный слоган, а имя текущего контроллера (цели сборки).
+        SetHeaderSubtitle(string.IsNullOrWhiteSpace(targetName) ? "—" : targetName);
         ApplyChromeTitleFit();
     }
 

@@ -590,6 +590,8 @@ body.serial-collapsed .serial { display: none; }
 
 .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--acc); }
 
+.field .param-help { margin-top: 5px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+
 .props .delete {
   margin-top: 8px;
   width: 100%;
@@ -640,6 +642,10 @@ body.serial-collapsed .serial { display: none; }
   font-size: 12px;
   line-height: 1.45;
 }
+
+.pin-help .pin-help-row b { color: var(--text); font-size: 13px; }
+.pin-help .pin-help-dir { margin-right: 4px; color: var(--muted); font-size: 10px; letter-spacing: .05em; text-transform: uppercase; }
+.pin-help .port-help-code { margin-left: 5px; color: var(--muted); font: 11px var(--mono); }
 
 .toast {
   position: fixed;

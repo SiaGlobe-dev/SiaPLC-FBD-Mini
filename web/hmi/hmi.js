@@ -663,6 +663,26 @@
 
     if (key && Object.prototype.hasOwnProperty.call(st, key)) { values[key] = st[key]; }
 
+    // Универсальные виджеты (несколько ключей в items[] или bind) работают
+    // только в живом режиме, когда им передан scene.values. Без него
+    // toggle-universal считал панель предпросмотром и не отправлял set.
+    if (widget.type === 'toggle-universal' || widget.type === 'select' || widget.type === 'slider') {
+      var liveValues = {};
+      var takeLive = function (liveKey) {
+        if (liveKey && Object.prototype.hasOwnProperty.call(st, liveKey)) {
+          liveValues[liveKey] = st[liveKey];
+        }
+      };
+      if (widget.type === 'toggle-universal') {
+        var toggleItems = widget.props && Array.isArray(widget.props.items) ? widget.props.items : [];
+        toggleItems.forEach(function (item) { if (item && item.key) { takeLive(String(item.key)); } });
+      } else {
+        var bindKey = widget.props && (widget.props.bind || widget.props.targetKey || widget.props.name);
+        takeLive(bindKey ? String(bindKey) : '');
+      }
+      values.scene = { values: liveValues, liveValues: liveValues };
+    }
+
     return values;
   }
 

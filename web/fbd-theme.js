@@ -158,7 +158,7 @@
   }
 
   function loadOne(id) {
-    return fetch('themes/' + id + '.json', { cache: 'no-store' })
+    return fetch('color-presets/' + id + '.json', { cache: 'no-store' })
       .then((response) => response.ok ? response.json() : null)
       .catch(() => null);
   }

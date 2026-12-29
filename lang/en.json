@@ -1,0 +1,12 @@
+{
+  "strings": {
+    "toolbar.hmi_panel": "HMI panel",
+    "toolbar.hmi_panel_tip": "Open the project panel in the separate SiaPLC-HMI-Mini application",
+    "toolbar.pult": "Console",
+    "toolbar.pult_tip": "PC console: the project panel with a device simulator",
+    "toolbar.snapshot_program": "Program snapshot",
+    "toolbar.snapshot_program_tip": "Program snapshot to the project folder",
+    "toolbar.snapshot_fbd": "FBD screenshot",
+    "toolbar.snapshot_fbd_tip": "FBD screenshot — only the scheme canvas, saved to the project’s «Скриншот FBD» folder"
+  }
+}

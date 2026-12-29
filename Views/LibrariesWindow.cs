@@ -1,4 +1,4 @@
-﻿/* MIT License · Copyright (c) 2026 Elena Me · SiaPLC-FBD-Mini (SiaGlobe, SiaPLC) · Source: https://siaplc.ru · MANIFEST-CODE-MIT */
+/* MIT License · Copyright (c) 2026 Elena Me · SiaPLC-FBD-Mini (SiaGlobe, SiaPLC) · Source: https://siaplc.ru · MANIFEST-CODE-MIT */
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -84,10 +84,7 @@ public sealed class LibrariesWindow : ChromeWindow
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         WindowState = WindowState.Maximized;
 
-        Styles.Add(new StyleInclude(new Uri("avares://SiaPLC-FBD-Mini/"))
-        {
-            Source = new Uri("avares://SiaPLC-FBD-Mini/Views/FormStyles.axaml")
-        });
+        // Общие стили контролов подключены в App.axaml из SiaGlobe.UI.Kit.
 
         HeaderLeft = new TextBlock
         {

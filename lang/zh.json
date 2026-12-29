@@ -1,0 +1,12 @@
+{
+  "strings": {
+    "toolbar.hmi_panel": "HMI 面板",
+    "toolbar.hmi_panel_tip": "在独立的 SiaPLC-HMI-Mini 程序中打开项目面板",
+    "toolbar.pult": "控制台",
+    "toolbar.pult_tip": "PC 控制台：带设备模拟器的项目面板",
+    "toolbar.snapshot_program": "程序截图",
+    "toolbar.snapshot_program_tip": "将程序截图保存到项目文件夹",
+    "toolbar.snapshot_fbd": "FBD 截图",
+    "toolbar.snapshot_fbd_tip": "FBD 截图——仅保存方案画布到项目的「Скриншот FBD」文件夹"
+  }
+}

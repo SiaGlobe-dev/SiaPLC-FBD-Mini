@@ -472,7 +472,7 @@ public static class PaletteService
         Add("Веб-кубики",
             "hmi.web_switch", "hmi.web_button", "hmi.web_slider", "hmi.web_number",
             "hmi.web_display", "hmi.web_indicator", "hmi.web_gauge", "hmi.web_power",
-            "hmi.web_control", "hmi.web_header");
+            "hmi.web_control", "hmi.web_header", "hmi.weather_icon");
 
         return map;
     }

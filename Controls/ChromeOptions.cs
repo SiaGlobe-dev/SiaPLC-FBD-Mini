@@ -147,11 +147,7 @@ public static class ChromeOptions
     /// Подключить тему панели. Вызывать один раз при старте, до создания окон.
     public static void Use(Application app)
     {
-        // Тему WindowDrawnDecorations больше не подключаем: панель строит сам ChromeWindow.
-        // Иначе системный слой рисует вторую такую же панель поверх нашей.
-        app.Styles.Add(new StyleInclude(new Uri("avares://SiaPLC-FBD-Mini/Controls/ChromeStyles.axaml"))
-        {
-            Source = new Uri("avares://SiaPLC-FBD-Mini/Controls/ChromeStyles.axaml")
-        });
+        // Стили оболочки и контролов подключает App.axaml из SiaGlobe.UI.Kit.
+        // Старый локальный словарь ChromeStyles удалён при миграции.
     }
 }

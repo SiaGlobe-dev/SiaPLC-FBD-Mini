@@ -22,7 +22,7 @@
   "fonts": { "monospace": "Cascadia Mono, Consolas, Segoe UI", "ui": "Segoe UI" },
   "geometry": {
     "card_radius": 16, "button_radius": 12, "card_border_thickness": 1.5,
-    "window_border_thickness": 1.5, "grid_step": 24, "slider_track_thickness": 16, "slider_thumb_size": 28
+    "window_border_thickness": 2.5, "grid_step": 24, "slider_track_thickness": 16, "slider_thumb_size": 28
   },
   "labels": {
     "ru": { "header_subtitle": "болванка · демо элементов", "theme_tooltip": "KIBER-7 — светлая учебная тема" },

@@ -152,6 +152,18 @@
     return raw === true || raw === 'true' || raw === 1 || raw === '1';
   }
 
+  /** Токен аппаратной подписи на языке интерфейса: словарь тот же, что у страницы. */
+  function bindingLocale(text) {
+    const value = String(text || '');
+    const i18n = window.SiaI18n;
+    if (!i18n || typeof i18n.translate !== 'function') return value;
+    try {
+      return i18n.translate(value) || value;
+    } catch (_) {
+      return value;
+    }
+  }
+
   /** Метка пина из имени параметра: pin→GPIO, txPin→TX, pinA→A, din→DIN. */
   function bindingLabel(key) {
     const text = String(key || '');
@@ -213,6 +225,7 @@
     const passport = FBD.passportById ? FBD.passportById(String(block.passport || '')) : null;
     const defs = passport && passport.parameters;
     if (!defs || typeof defs !== 'object') return empty;
+    const codeMode = typeof FBD.isPortTypeCode === 'function' && FBD.isPortTypeCode();
 
     const entries = [];
     let index = 0;
@@ -231,7 +244,10 @@
         const label = bindingLabel(key);
         const number = bindingNumber(raw);
         if (label && number !== null) {
-          entries.push({ text: label + ' ' + number, index: index, label: label, number: number, pin: true });
+          const plainLabel = !codeMode && typeof def.shortTitle === 'string' && def.shortTitle.trim()
+            ? bindingLocale(def.shortTitle.trim())
+            : '';
+          entries.push({ text: (plainLabel || label) + ' ' + number, index: index, label: label, number: number, pin: true });
         }
       }
       index++;
@@ -247,8 +263,18 @@
 
     // Краткие уточнения только для одиночного обычного GPIO.
     if (pins.length === 1 && pins[0].label === 'GPIO') {
-      if (bindingTrue(bindingParamValue(block, passport, 'pullup'))) entries.push({ text: 'pullup', pin: false });
-      if (bindingTrue(bindingParamValue(block, passport, 'activeLow'))) entries.push({ text: 'activeLow', pin: false });
+      if (bindingTrue(bindingParamValue(block, passport, 'pullup'))) {
+        const plain = !codeMode && defs.pullup && typeof defs.pullup.shortTitle === 'string'
+          ? bindingLocale(defs.pullup.shortTitle.trim())
+          : '';
+        entries.push({ text: plain || 'pullup', pin: false });
+      }
+      if (bindingTrue(bindingParamValue(block, passport, 'activeLow'))) {
+        const plain = !codeMode && defs.activeLow && typeof defs.activeLow.shortTitle === 'string'
+          ? bindingLocale(defs.activeLow.shortTitle.trim())
+          : '';
+        entries.push({ text: plain || 'activeLow', pin: false });
+      }
     }
     return { tokens: entries.map((entry) => entry.text), pins: pins.map((entry) => ({ label: entry.label, number: entry.number })) };
   }

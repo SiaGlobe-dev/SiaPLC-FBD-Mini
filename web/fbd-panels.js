@@ -476,12 +476,18 @@
     return true;
   }
 
+  function isPortTypeCode() {
+    return portTypeMode === 'code';
+  }
+
   function portRow(block, port, dir, connected) {
     const type = port.type || 'any';
     // В карточке тип — подпись для человека: в режиме «Понятно» словарная
     // (Целое / Дробное / Да/Нет), в режиме «Код» — короткая машинная.
     const typeLabel = portTypeLabel(type);
-    const label = port.label || port.id;
+    const label = portTypeMode === 'code'
+      ? (port.id || port.label || '')
+      : (port.label || port.id || '');
     return '<div class="port-row">' +
       '<span class="fbd-port t-' + FBD.html(type) + (connected ? ' connected' : '') + '" data-block="' + FBD.html(block.id) + '" data-port="' + FBD.html(port.id) + '" data-dir="' + dir + '" data-type="' + FBD.html(type) + '"></span>' +
       '<span class="plabel" title="' + FBD.html(label) + '">' + FBD.html(label) + '</span>' +
@@ -807,6 +813,29 @@
           '<div class="block-help-head"><span class="block-help-icon">' + FBD.html(human.icon || passport.icon || '◈') + '</span>' +
             '<span>Что делает блок</span></div>' + helpRows + '</section>'
       : '';
+    const pinHelpRows = ['inputs', 'outputs'].reduce((rows, direction) => {
+      FBD.portsOf(block, direction).forEach((port) => {
+        const description = port && typeof port.description === 'string' ? port.description.trim() : '';
+        if (!description) return;
+        const label = port.label || port.id || '';
+        const code = port.id && port.id !== label
+          ? ' <code class="port-help-code">' + FBD.html(port.id) + '</code>'
+          : '';
+        const role = direction === 'inputs'
+          ? uiText('blockHelp.input', null, 'Вход')
+          : uiText('blockHelp.output', null, 'Выход');
+        rows.push('<div class="block-help-row pin-help-row"><b><span class="pin-help-dir">' +
+          FBD.html(role) + ':</span> ' + FBD.html(label) + code +
+          '</b><p>' + FBD.html(description) + '</p></div>');
+      });
+      return rows;
+    }, []).join('');
+    const pinHelpTitle = uiText('blockHelp.pinTitle', null, 'Что означают подписи на кубике');
+    const pinHelp = pinHelpRows
+      ? '<section class="block-help pin-help" aria-label="' + FBD.html(pinHelpTitle) + '">' +
+          '<div class="block-help-head"><span class="block-help-icon">💬</span>' +
+            '<span>' + FBD.html(pinHelpTitle) + '</span></div>' + pinHelpRows + '</section>'
+      : '';
     const canChip = passport.kind === 'logic' || passport.kind === 'hardware';
     const isCompact = block.view === 'compact' || block.view === 'symbol';
     const viewField = canChip
@@ -818,22 +847,27 @@
     const fields = FBD.paramDefs(block).map(({ key, def }) => {
       const value = block.params[key];
       const id = 'param-' + key;
+      const paramHelp = typeof def.description === 'string' && def.description.trim()
+        ? '<div class="param-help">' + FBD.html(def.description.trim()) + '</div>'
+        : '';
       if (def.type === 'select' && Array.isArray(def.options)) {
         const options = def.options.map((option) => {
           const optionValue = option && typeof option === 'object' ? (option.value ?? option.id ?? '') : option;
           const optionLabel = option && typeof option === 'object' ? (option.label ?? optionValue) : option;
           return '<option value="' + FBD.html(optionValue) + '"' + (String(optionValue) === String(value) ? ' selected' : '') + '>' + FBD.html(optionLabel) + '</option>';
         }).join('');
-        return '<div class="field"><label for="' + id + '">' + FBD.html(def.title || key) + '</label><select id="' + id + '" data-param="' + FBD.html(key) + '">' + options + '</select></div>';
+        return '<div class="field"><label for="' + id + '">' + FBD.html(def.title || key) + '</label><select id="' + id + '" data-param="' + FBD.html(key) + '">' + options + '</select>' + paramHelp + '</div>';
       }
-      if (def.type === 'bool') {
+      if (def.type === 'bool' || def.type === 'boolean') {
+        const yes = portTypeMode === 'code' ? 'true' : 'да';
+        const no = portTypeMode === 'code' ? 'false' : 'нет';
         return '<div class="field"><label for="' + id + '">' + FBD.html(def.title || key) + '</label>' +
-          '<select id="' + id + '" data-param="' + FBD.html(key) + '"><option value="false"' + (!value ? ' selected' : '') + '>нет</option><option value="true"' + (value ? ' selected' : '') + '>да</option></select></div>';
+          '<select id="' + id + '" data-param="' + FBD.html(key) + '"><option value="false"' + (!value ? ' selected' : '') + '>' + no + '</option><option value="true"' + (value ? ' selected' : '') + '>' + yes + '</option></select>' + paramHelp + '</div>';
       }
       const inputType = def.type === 'integer' || def.type === 'number' || def.type === 'float' ? 'number' : 'text';
       const extra = inputType === 'number' ? ' step="' + (def.step || (def.type === 'integer' ? '1' : 'any')) + '"' : '';
       return '<div class="field"><label for="' + id + '">' + FBD.html(def.title || key) + (def.unit ? ' · ' + FBD.html(def.unit) : '') + '</label>' +
-        '<input id="' + id + '" data-param="' + FBD.html(key) + '" type="' + inputType + '"' + extra + ' value="' + FBD.html(value ?? '') + '"></div>';
+        '<input id="' + id + '" data-param="' + FBD.html(key) + '" type="' + inputType + '"' + extra + ' value="' + FBD.html(value ?? '') + '">' + paramHelp + '</div>';
     }).join('');
 
     const propTypeName = String(passport.name || '');
@@ -847,6 +881,7 @@
       '<div class="sub">' + FBD.html(block.id) + ' · <span class="prop-type-code">' + FBD.html(block.passport) + '</span>' + propTypePart + '</div>' +
       viewField +
       help +
+      pinHelp +
       (fields || '<div class="hint">У блока нет параметров.</div>') +
       '<button class="delete" type="button" id="delBlock">Удалить блок</button>' +
       '<div class="hint">Параметры пишутся в scheme.json вместе с блоком.</div>';
@@ -1077,6 +1112,6 @@
 
 
 Object.assign(FBD, {
-groupOrder, freeSpotFor, addBlock, renderPalette, portRow, portTypeLabel, setPortTypeMode, visualGlyph, migrateVisualChannels, renderProps
+groupOrder, freeSpotFor, addBlock, renderPalette, portRow, portTypeLabel, setPortTypeMode, isPortTypeCode, visualGlyph, migrateVisualChannels, renderProps
 });
 })(window.FBD = window.FBD || {});

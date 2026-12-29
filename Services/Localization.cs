@@ -125,6 +125,33 @@ public static class Loc
             {
                 // битый пакет — работаем по-русски
             }
+
+            // Прикладные подписи панели инструментов: lang/<язык>.json дополняет и перекрывает
+            // старый web/lang. Ключи точечные (toolbar.*), поэтому UiLocalizer переводит их так же,
+            // как обычные фразы, а KitText читает этот же файл для текстовых действий шапки.
+            try
+            {
+                var appFile = Path.Combine(root, "lang", resolved + ".json");
+                if (File.Exists(appFile))
+                {
+                    using var doc = JsonDocument.Parse(File.ReadAllText(appFile));
+                    if (doc.RootElement.TryGetProperty("strings", out var strings)
+                        && strings.ValueKind == JsonValueKind.Object)
+                    {
+                        foreach (var item in strings.EnumerateObject())
+                        {
+                            if (item.Value.ValueKind == JsonValueKind.String)
+                            {
+                                Phrases[item.Name] = item.Value.GetString() ?? string.Empty;
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // битый прикладной словарь не мешает уже загруженному web/lang
+            }
         }
 
         if (save)

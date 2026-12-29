@@ -1,6 +1,6 @@
 {
   "format": "siaplc/fbd-mini/widget-gallery/1",
-  "generated": "2026-12-20T14:22:14.672Z",
+  "generated": "2026-12-29T01:37:09.011Z",
   "groups": [
     {
       "title": "Входы",
@@ -1846,6 +1846,16 @@
           "inputs": "value",
           "outputs": "",
           "image": "web/hmi.web_gauge.png"
+        },
+        {
+          "id": "hmi.weather_icon",
+          "name": "Погода по коду",
+          "group": "Веб-кубики",
+          "desc": "На панели нужно показать иконку погоды, которую выбрала схема: не число, а понятный знак.",
+          "how": "Берёт номер команды 1…14 и публикует его под своим ключом. Виджет weather_icon превращает команду в иконку SiaPogoda или в авторский эмодзи.",
+          "inputs": "value",
+          "outputs": "",
+          "image": "web/hmi.weather_icon.png"
         }
       ]
     },

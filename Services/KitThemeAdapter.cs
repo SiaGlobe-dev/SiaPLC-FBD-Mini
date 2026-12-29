@@ -13,9 +13,9 @@ using SiaPLC.FbdMini.Models;
 namespace SiaPLC.FbdMini.Services;
 
 /// <summary>
-/// Единый источник оформления SiaPLC-FBD-Mini: читает web/themes/*.json (LUMA-1, VECTRA-9,
-/// KIBER-7 и дополнительная QUBIT-11) и применяет выбранную тему к нативному окну,
-/// диалогам и — через мост — к холсту WebView2. Цвета, скругления и толщины — из данных темы.
+/// Совместимый адаптер к темам SiaGlobe.UI.Kit. Одно и то же состояние темы, языка,
+/// шрифта и масштаба ядро хранит в ui-kit.json; прикладной WebView-холст получает
+/// производные токены Th* из выбранной темы ядра для своих существующих экранов.
 /// </summary>
 public static class ThemeManager
 {
@@ -171,6 +171,13 @@ public static class ThemeManager
         ThemeSpec t = Resolve(idOrAlias);
         Current = t;
         ApplyResources(t);
+
+        // Источник выбора — runtime UI Kit. Обратный вызов не делаем, когда тема
+        // уже пришла из ядра, иначе получится рекурсия Changed.
+        if (KitUi.Runtime is { } runtime && !string.Equals(runtime.State.ThemeId, t.Id, StringComparison.Ordinal))
+        {
+            runtime.SetTheme(t.Id);
+        }
 
         if (persist)
         {

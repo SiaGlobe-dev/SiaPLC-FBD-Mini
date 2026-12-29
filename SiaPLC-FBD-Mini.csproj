@@ -14,9 +14,9 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Description>SiaPLC-FBD-Mini — мини-редактор FBD-схем на scheme.json</Description>
     <FileDescription>SiaPLC-FBD-Mini — мини-редактор FBD-схем</FileDescription>
-    <Version>0.5.501</Version>
-    <FileVersion>0.5.501</FileVersion>
-    <AssemblyVersion>0.5.501</AssemblyVersion>
+    <Version>0.5.514</Version>
+    <FileVersion>0.5.514</FileVersion>
+    <AssemblyVersion>0.5.514</AssemblyVersion>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -54,6 +54,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Оболочка, штатные настройки, темы, шрифты и язык — из SiaGlobe.UI.Kit. -->
+    <ProjectReference Include="..\..\SiaKitsLab\Kits\SiaGlobe.UI.Kit\SiaGlobe.UI.Kit.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Автономный сервисный smoke-тест примеров лежит в tools и не входит в WinExe. -->
     <Compile Remove="tools\ExampleSmoke\**\*.cs" />
     <InternalsVisibleTo Include="SiaPLC-FBD-Mini.ExampleSmoke" />
@@ -78,6 +83,9 @@
     <None Include="WebView2Loader.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- Закреплённые размеры и SHA-256 частей tools-v4: первый источник GitHub, запасной — склад. -->
     <None Include="pio-tools.lock.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="ui.manifest.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="lang-kit\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="lang\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 

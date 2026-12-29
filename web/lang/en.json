@@ -549,7 +549,30 @@
     "Горячие клавиши": "Hotkeys",
     "Показать/скрыть палитру блоков (F2)": "Show/hide the block palette (F2)",
     "Показать/скрыть панель свойств (F3)": "Show/hide the properties panel (F3)",
-    "Журнал: показать или скрыть вывод сборки (Ctrl+L)": "Log: show or hide build output (Ctrl+L)"
+    "Журнал: показать или скрыть вывод сборки (Ctrl+L)": "Log: show or hide build output (Ctrl+L)",
+    "нажата": "pressed",
+    "короткое нажатие": "short press",
+    "долгое нажатие": "long press",
+    "Кнопка нажата прямо сейчас. Пока держишь её — здесь 1, отпустил — 0.": "The button is pressed right now. While you hold it, this output is 1; when you release it, it is 0.",
+    "Кнопку быстро нажали и отпустили. Тогда на этом выходе на мгновение появляется 1.": "The button was pressed and released quickly. This output then becomes 1 for a moment.",
+    "Кнопку держат примерно одну секунду. Тогда на этом выходе появляется 1.": "The button is held for about one second. This output then becomes 1.",
+    "Нажатие даёт 1 при 0": "Pressed: 1 when input is 0",
+    "Так программа понимает нажатие. «Да» — когда на контакте 0 (низкий уровень), кнопка считается нажатой. Для нашей кнопки оставьте «да».": "This is how the program reads a press. With Yes, the button counts as pressed when the pin is 0 (low level). For our button, leave Yes.",
+    "Подтяжка входа": "Input pull-up",
+    "Подтяжка внутри платы удерживает сигнал, пока кнопка отпущена, и не даёт ему «висеть» без значения. Для нашей кнопки оставьте «да».": "An internal pull-up holds the signal while the button is released and keeps the input from floating. For our button, leave Yes.",
+    "Защита от дребезга": "Debounce",
+    "Сколько миллисекунд ждать, чтобы нажатие успокоилось. 30 мс — обычное значение. Больше — реакция чуть медленнее, меньше — нажатие может сработать несколько раз.": "How many milliseconds to wait for the press to settle. 30 ms is a common value. Larger — slightly slower response; smaller — one press may trigger several times.",
+    "Долгое нажатие": "Long press",
+    "Сколько миллисекунд держать кнопку, чтобы сработал выход «долгое нажатие». 1000 мс — это 1 секунда. Уменьшите число, если долгим должно считаться более короткое нажатие.": "How many milliseconds to hold the button before the Long press output triggers. 1000 ms is 1 second. Decrease the value if a shorter hold should count as a long press.",
+    "Номер контакта на плате": "Pin number on the board",
+    "Номер вывода, к которому подключена кнопка. В нашем проекте это контакт 4. Меняйте, только если переставили провод на другой вывод.": "The pin number the button is connected to. In our project it is pin 4. Change it only if you moved the wire to another pin.",
+    "Контакт": "Pin",
+    "нажатие даёт 1": "press gives 1",
+    "подтяжка": "pull-up",
+    "вкл": "on",
+    "Вход": "Input",
+    "Выход": "Output",
+    "мс": "ms"
   },
   "patterns": [
     {
@@ -1992,6 +2015,9 @@
     "hotkeys.act.simulate": "Start or stop scheme simulation",
     "hotkeys.key.wheel": "Mouse wheel",
     "hotkeys.key.middle": "Middle button",
-    "hotkeys.key.drag": "drag"
+    "hotkeys.key.drag": "drag",
+    "blockHelp.pinTitle": "What the labels on the block mean",
+    "blockHelp.input": "Input",
+    "blockHelp.output": "Output"
   }
 }

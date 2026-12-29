@@ -1,0 +1,12 @@
+{
+  "strings": {
+    "toolbar.hmi_panel": "Панель HMI",
+    "toolbar.hmi_panel_tip": "Открыть панель проекта в отдельной программе SiaPLC-HMI-Mini",
+    "toolbar.pult": "Пульт",
+    "toolbar.pult_tip": "Пульт на ПК: панель проекта с симулятором устройства",
+    "toolbar.snapshot_program": "Снимок программы",
+    "toolbar.snapshot_program_tip": "Снимок программы в папку проекта",
+    "toolbar.snapshot_fbd": "Скриншот FBD",
+    "toolbar.snapshot_fbd_tip": "Скриншот FBD — только холст схемы в папку проекта «Скриншот FBD»"
+  }
+}

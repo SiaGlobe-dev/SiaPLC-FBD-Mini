@@ -1,0 +1,153 @@
+{
+  "schema": "sia.ui.manifest/1",
+  "app": {
+    "id": "SiaPLC-FBD-Mini",
+    "titleKey": "app.name",
+    "subtitleKey": "app.subtitle",
+    "purposeKey": "settings.about_purpose"
+  },
+  "themes": {
+    "ordered": [
+      "luma-1",
+      "vectra-9",
+      "kiber-7",
+      "qubit-11"
+    ],
+    "initial": "luma-1",
+    "presentation": "list"
+  },
+  "languages": {
+    "ordered": [
+      "ru",
+      "en",
+      "zh"
+    ],
+    "initial": "ru",
+    "presentation": "list"
+  },
+  "header": {
+    "actions": [
+      {
+        "id": "save",
+        "icon": "ICON-042",
+        "tooltipKey": "action.save",
+        "command": "file.save"
+      },
+      {
+        "id": "save_as",
+        "icon": "ICON-043",
+        "tooltipKey": "action.save_as",
+        "command": "file.save_as"
+      },
+      {
+        "id": "projects",
+        "icon": "ICON-014",
+        "tooltipKey": "action.projects",
+        "command": "app.projects"
+      },
+      {
+        "id": "idea",
+        "icon": "ICON-052",
+        "tooltipKey": "action.idea",
+        "command": "app.idea"
+      },
+      {
+        "id": "hmi_panel",
+        "labelKey": "toolbar.hmi_panel",
+        "tooltipKey": "toolbar.hmi_panel_tip",
+        "command": "app.panel"
+      },
+      {
+        "id": "pult",
+        "labelKey": "toolbar.pult",
+        "tooltipKey": "toolbar.pult_tip",
+        "command": "app.pult"
+      },
+      {
+        "id": "extra",
+        "icon": "ICON-029",
+        "tooltipKey": "action.extra",
+        "command": "app.extra"
+      },
+      {
+        "id": "bottom",
+        "icon": "ICON-032",
+        "tooltipKey": "action.bottom",
+        "command": "app.bottom"
+      },
+      {
+        "id": "hotkeys",
+        "icon": "ICON-037",
+        "tooltipKey": "action.hotkeys",
+        "command": "app.hotkeys"
+      },
+      {
+        "id": "help",
+        "icon": "ICON-016",
+        "tooltipKey": "action.help",
+        "command": "app.help"
+      },
+      {
+        "id": "updates",
+        "icon": "ICON-001",
+        "tooltipKey": "header.update_tip",
+        "command": "updates.check"
+      },
+      {
+        "id": "settings",
+        "icon": "ICON-002",
+        "tooltipKey": "header.settings_tip",
+        "command": "settings.open"
+      }
+    ]
+  },
+  "settings": {
+    "blocks": [
+      "general",
+      "display",
+      "tray",
+      "about"
+    ],
+    "general": {
+    "items": [
+      {
+        "kind": "checkbox",
+        "id": "useLocalAtlas",
+        "labelKey": "settings.local_atlas",
+        "descriptionKey": "settings.local_atlas_hint",
+        "default": false
+      },
+      {
+        "kind": "number",
+        "id": "noticeSeconds",
+        "labelKey": "settings.notice_seconds",
+        "descriptionKey": "settings.notice_seconds_hint",
+        "default": 10.0,
+        "min": 1.0,
+        "max": 30.0,
+        "step": 1.0
+      },
+      {
+        "kind": "number",
+        "id": "fitExtraZoomPercent",
+        "labelKey": "settings.fit_extra_zoom",
+        "descriptionKey": "settings.fit_extra_zoom_hint",
+        "default": 0.0,
+        "min": 0.0,
+        "max": 10.0,
+        "step": 1.0
+      },
+      {
+        "kind": "number",
+        "id": "wireHitTolerance",
+        "labelKey": "settings.wire_hit_tolerance",
+        "descriptionKey": "settings.wire_hit_tolerance_hint",
+        "default": 5.0,
+        "min": 0.0,
+        "max": 10.0,
+        "step": 1.0
+      }
+    ]
+    }
+  }
+}

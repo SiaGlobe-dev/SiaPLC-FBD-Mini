@@ -35,6 +35,7 @@ public static class WidgetCatalog
         ["status_lamp"] = (170, 80),
         ["value_meter"] = (230, 96),
         ["info_value"] = (150, 70),
+        ["weather_icon"] = (220, 200),
         ["firmware_version"] = (660, 78),
         ["json_view"] = (992, 520),
         ["bench_panel"] = (992, 520),
