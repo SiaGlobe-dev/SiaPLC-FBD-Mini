@@ -1508,6 +1508,9 @@ public partial class MainWindow : ChromeWindow
         // в SiaDeskClient): вертикальные стенки, стрелки в обе стороны и центральная линия.
         var fit = SiaIconButton("ICON-046", "Вписать схему в окно (F4)",
             () => PostJson("{\"type\":\"cmd:fit\"}"));
+        // Частое вторичное действие: мягкий акцентный фон и контур, но не
+        // сплошная заливка главной цели «Прошить».
+        fit.Classes.Add("toolbarAccentSoft");
         AutomationProperties.SetAutomationId(fit, "FitCanvas");
         AutomationProperties.SetName(fit, "Вписать схему в окно");
         right.Children.Add(fit);
@@ -1713,16 +1716,18 @@ public partial class MainWindow : ChromeWindow
         var toggle = new Button
         {
             Content = text,
-            BorderThickness = new Thickness(0),
+            BorderThickness = new Thickness(1),
             Padding = new Thickness(10, 0),
             Height = halfHeight,
             MinHeight = halfHeight,
             MinWidth = 0,
             FontWeight = Avalonia.Media.FontWeight.Normal,
+            Classes = { "toolbarSegment" },
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalContentAlignment = HorizontalAlignment.Center,
             VerticalContentAlignment = VerticalAlignment.Center,
         };
+        toggle.Themed(TemplatedControl.CornerRadiusProperty, "FlButtonRadius");
         AutomationProperties.SetAutomationId(toggle, automationId);
         AutomationProperties.SetName(toggle, name);
         ToolTip.SetTip(toggle, tip);
@@ -1738,19 +1743,15 @@ public partial class MainWindow : ChromeWindow
         return toggle;
     }
 
-    /// <summary>Оформление двух половинок «Да/Нет | bool» китовыми токенами вместо синего Fluent.</summary>
+    /// <summary>Оформление «Да/Нет | bool»: активная половина — нейтральная подложка без акцента.</summary>
     private void PaintTypeModeOptions()
     {
         foreach (var toggle in new[] { _plainTypeModeToggle, _codeTypeModeToggle })
         {
             if (toggle is null) continue;
             bool active = string.Equals(_portTypeMode, ReferenceEquals(toggle, _plainTypeModeToggle) ? "plain" : "code", StringComparison.Ordinal);
-            // Активная половина — FlAccentBrush + FlLogoFgBrush (в VECTRA-9 тёмный текст на бирюзе).
-            // Неактивная растворяется в FlPanelAltBrush; радиус — FlButtonRadius (в VECTRA-9 ноль).
-            toggle.Themed(TemplatedControl.BackgroundProperty, active ? "FlAccentBrush" : "FlPanelAltBrush");
-            toggle.Themed(TemplatedControl.ForegroundProperty, active ? "FlLogoFgBrush" : "FlTextBrush");
-            toggle.Themed(TemplatedControl.CornerRadiusProperty, "FlButtonRadius");
-            toggle.BorderBrush = Avalonia.Media.Brushes.Transparent;
+            // Состояния и живые токены — в штатных стилях Kit; здесь только выбор половины.
+            toggle.Classes.Set("toolbarSegmentActive", active);
         }
     }
 
