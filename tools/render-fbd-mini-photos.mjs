@@ -315,7 +315,7 @@ async function main() {
       // renderer — no palette override or hand-drawn substitute.
       const applied = await page.ev(`(async()=>{ const ok=await FBD.setCanvasTheme('${PHOTO_THEME}'); FBD.renderAll(); const s=getComputedStyle(document.documentElement); return {ok, theme:FBD.canvasTheme(), bg:s.getPropertyValue('--bg').trim(), accent:s.getPropertyValue('--acc-hover').trim(), studioBg:getComputedStyle(document.getElementById('canvasWrap')).backgroundColor}; })()`);
       if (!applied.ok || applied.theme !== PHOTO_THEME || applied.bg.toLowerCase() !== '#fff8ee'
-        || applied.accent.toLowerCase() !== '#e67628' || applied.studioBg !== 'rgb(255, 248, 238)') {
+        || applied.accent.toLowerCase() !== '#c44e00' || applied.studioBg !== 'rgb(255, 248, 238)') {
         throw new Error('Photo Studio is not in the LUMA-1 theme for ' + id + ': ' + JSON.stringify(applied));
       }
       await sleep(100);

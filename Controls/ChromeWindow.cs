@@ -28,9 +28,9 @@ public class ChromeWindow : SiaShellWindow
     private bool _kitShellHeader;
 
     /// <summary>
-    /// Прямоугольная форма основной формы без скругления. Акцентную внешнюю
-    /// рамку рисует SiaFrameWindow; исторический контур внутри Body не нужен:
-    /// две рамки создавали яркую линию вокруг рабочей области.
+    /// Прямоугольная форма основной формы без скругления. Внешнюю серую рамку
+    /// рисует SiaFrameWindow; исторический контур внутри Body не нужен:
+    /// две рамки создавали вторую линию вокруг рабочей области.
     /// </summary>
     public bool SquareWindowFrame
     {
@@ -230,18 +230,20 @@ public class ChromeWindow : SiaShellWindow
             }
         });
 
-    /// <summary>Внешняя рамка и скругление окна — из токенов активной темы (как в SiaBlank).</summary>
+    /// <summary>
+    /// Скругление и фон рабочей области — из токенов активной темы.
+    /// Внешний контур — тонкая ахроматическая серая кромка; толщину и её
+    /// отсутствие в Maximized задаёт SiaFrameWindow из window_border_thickness.
+    /// </summary>
     private void UpdateFrameVisuals()
     {
         Models.ThemeSpec t = ThemeManager.Current;
         bool square = _squareWindowFrame;
-        // KIBER-7: верхняя грань тонкого акцентного контура терялась на белой шапке.
-        // Внешнее кольцо — не тоньше 2.5 DIP (3 физических px при 125 %) и более
-        // тёмный акцентный токен темы; остальные палитры сохраняют прежний контур.
-        bool strongOuter = square && t.Id.Equals("kiber-7", StringComparison.OrdinalIgnoreCase);
-        OuterFrameBorder.Themed(Border.BackgroundProperty, strongOuter ? "FlAccentHoverBrush" : "FlAccentBrush");
-        OuterFrameBorder.Padding = new Thickness(strongOuter ? Math.Max(2.5, t.WindowBorderThickness) : 1.5);
-        // Единственная акцентная рамка — OuterFrameBorder из SiaFrameWindow.
+        // Внешний контур рисует только SiaFrameWindow: ахроматическая серая кисть
+        // #808080, прямые внешние углы, толщина из window_border_thickness и ноль
+        // в Maximized. Здесь не заливаем его акцентом и не добавляем Padding.
+        OuterFrameBorder.Background = Brushes.Transparent;
+        OuterFrameBorder.Padding = new Thickness(0);
         // Внутренний _frame остаётся только контейнером Body (и тени диалогов):
         // без акцентной заливки, бордюрного отступа и второго скруглённого канта.
         _frame.Background = square ? Brushes.Transparent : ThemeManager.Br("ThBorderBrush");

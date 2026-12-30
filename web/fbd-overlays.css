@@ -78,9 +78,9 @@
 html[data-canvas-theme="kiber-7"] .ps-open-primary { border-color: #174a93; background: linear-gradient(135deg, #2469c9, #1f63c4); box-shadow: 0 4px 16px rgba(47, 128, 237, .28), inset 0 1px 0 rgba(255, 255, 255, .22); }
 html[data-canvas-theme="kiber-7"] .ps-open-primary:hover { border-color: #2469c9; background: linear-gradient(135deg, #2f80ed, #2469c9); box-shadow: 0 6px 20px rgba(47, 128, 237, .38), inset 0 1px 0 rgba(255, 255, 255, .24); }
 
-/* LUMA-1: тёплый оранжевый CTA; текст и SVG-иконка берут контрастный accent-foreground темы. */
-html[data-canvas-theme="luma-1"] .ps-open-primary { border-color: #b95712; background: linear-gradient(135deg, #ff8a3d, #e67628); box-shadow: 0 5px 18px rgba(230, 118, 40, .34), inset 0 1px 0 rgba(255, 255, 255, .32); }
-html[data-canvas-theme="luma-1"] .ps-open-primary:hover { border-color: #9a4509; background: linear-gradient(135deg, #ff9c57, #ef7c2e); box-shadow: 0 7px 24px rgba(230, 118, 40, .46), inset 0 1px 0 rgba(255, 255, 255, .36); }
+/* LUMA-1: акцент #E85D00, hover #C44E00; текст и SVG-иконка — контрастный accent-foreground темы. */
+html[data-canvas-theme="luma-1"] .ps-open-primary { border-color: #E85D00; background: linear-gradient(135deg, #E85D00, #C44E00); box-shadow: 0 5px 18px rgba(196, 78, 0, .34), inset 0 1px 0 rgba(255, 255, 255, .32); }
+html[data-canvas-theme="luma-1"] .ps-open-primary:hover { border-color: #C44E00; background: #C44E00; box-shadow: 0 7px 24px rgba(196, 78, 0, .46), inset 0 1px 0 rgba(255, 255, 255, .36); }
 
 /* VECTRA-9: неоновая плашка в тактильном стиле темы, высокий контраст тёмного текста. */
 html[data-canvas-theme="vectra-9"] .ps-open-primary { border-color: #a7f3ff; background: linear-gradient(135deg, #00e5ff, #38bdf8); color: #04131c; letter-spacing: .055em; text-transform: uppercase; box-shadow: 0 0 0 1px rgba(0, 229, 255, .35), 0 0 22px rgba(0, 229, 255, .38); }

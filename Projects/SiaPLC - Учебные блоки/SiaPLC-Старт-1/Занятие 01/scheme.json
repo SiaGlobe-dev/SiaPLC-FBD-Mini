@@ -1,0 +1,37 @@
+{
+  "format": "siaplc/fbd-mini/1",
+  "board": "esp32-s3-devkitc-1",
+  "blocks": [
+    {
+      "id": "hallButton",
+      "passport": "input.button",
+      "x": 0,
+      "y": -72,
+      "view": "text",
+      "params": {
+        "pin": 4,
+        "activeLow": true,
+        "pullup": true,
+        "debounceMs": 30,
+        "longMs": 1000
+      }
+    },
+    {
+      "id": "lightRelay",
+      "passport": "logic.relay",
+      "x": 394,
+      "y": -48,
+      "view": "text",
+      "params": {
+        "pin": 2,
+        "activeLow": true
+      }
+    }
+  ],
+  "wires": [
+    {
+      "from": "hallButton.pressed",
+      "to": "lightRelay.in"
+    }
+  ]
+}

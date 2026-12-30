@@ -1,0 +1,1023 @@
+{
+  "format": "sia-panel/2",
+  "name": "Погода по команде",
+  "mode": "tablet",
+  "appearance": {
+    "theme": "luma-1"
+  },
+  "settings": {
+    "grid": true,
+    "snap": true,
+    "gridSize": 10,
+    "editMode": false,
+    "autoSave": false
+  },
+  "activePageId": "main",
+  "pageOrder": [
+    "main",
+    "pogoda",
+    "my"
+  ],
+  "pages": {
+    "main": {
+      "id": "main",
+      "name": "Погода по команде",
+      "widgets": [
+        {
+          "id": "instruction",
+          "type": "text",
+          "props": {
+            "text": "ПУСК → импульсы 0,5 с / 0,5 с, CTU считает фронты: команда растёт на 1 примерно раз в секунду. На 14 показание фиксирует LIMIT. СТОП · СБРОС обнуляет счёт.",
+            "bind": "",
+            "size": "md",
+            "tone": "normal",
+            "align": "left"
+          },
+          "layout": {
+            "tablet": {
+              "x": 20,
+              "y": 134,
+              "w": 984,
+              "h": 56
+            },
+            "phone": {
+              "x": 10,
+              "y": 114,
+              "w": 370,
+              "h": 110
+            }
+          }
+        },
+        {
+          "id": "iconPogoda",
+          "type": "weather_icon",
+          "props": {
+            "title": "SiaPogoda",
+            "command": 0,
+            "iconSet": "pogoda",
+            "showName": true,
+            "card": true,
+            "bind": "weather_code"
+          },
+          "layout": {
+            "tablet": {
+              "x": 20,
+              "y": 202,
+              "w": 320,
+              "h": 244
+            },
+            "phone": {
+              "x": 10,
+              "y": 232,
+              "w": 370,
+              "h": 200
+            }
+          }
+        },
+        {
+          "id": "iconMy",
+          "type": "weather_icon",
+          "props": {
+            "title": "Мои эмодзи",
+            "command": 0,
+            "iconSet": "my",
+            "showName": true,
+            "card": true,
+            "bind": "weather_code"
+          },
+          "layout": {
+            "tablet": {
+              "x": 360,
+              "y": 202,
+              "w": 320,
+              "h": 244
+            },
+            "phone": {
+              "x": 10,
+              "y": 440,
+              "w": 370,
+              "h": 200
+            }
+          }
+        },
+        {
+          "id": "commandValue",
+          "type": "info_value",
+          "props": {
+            "label": "КОМАНДА",
+            "value": "0",
+            "unit": "",
+            "hint": "1…14 · 0 — нет команды",
+            "tone": "accent",
+            "size": "xl",
+            "padding": 12,
+            "paddingLeft": 14,
+            "sensitive": false,
+            "bind": "weather_code"
+          },
+          "layout": {
+            "tablet": {
+              "x": 700,
+              "y": 202,
+              "w": 304,
+              "h": 146
+            },
+            "phone": {
+              "x": 10,
+              "y": 650,
+              "w": 370,
+              "h": 112
+            }
+          }
+        },
+        {
+          "id": "btnStart",
+          "type": "action_button",
+          "props": {
+            "label": "ПУСК",
+            "kind": "primary",
+            "disabled": false,
+            "action": "pulse",
+            "targetKey": "weather_start",
+            "can": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 700,
+              "y": 364,
+              "w": 304,
+              "h": 86
+            },
+            "phone": {
+              "x": 10,
+              "y": 774,
+              "w": 175,
+              "h": 70
+            }
+          }
+        },
+        {
+          "id": "btnStop",
+          "type": "action_button",
+          "props": {
+            "label": "СТОП · СБРОС",
+            "kind": "danger",
+            "disabled": false,
+            "action": "pulse",
+            "targetKey": "weather_stop",
+            "can": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 700,
+              "y": 468,
+              "w": 304,
+              "h": 86
+            },
+            "phone": {
+              "x": 195,
+              "y": 774,
+              "w": 185,
+              "h": 70
+            }
+          }
+        },
+        {
+          "id": "themeSwitch",
+          "type": "theme_switch",
+          "props": {
+            "title": "Тема оформления"
+          },
+          "layout": {
+            "tablet": {
+              "x": 20,
+              "y": 456,
+              "w": 360,
+              "h": 150
+            },
+            "phone": {
+              "x": 10,
+              "y": 940,
+              "w": 370,
+              "h": 150
+            }
+          }
+        },
+        {
+          "id": "legendHint",
+          "type": "text",
+          "props": {
+            "text": "Обе карточки читают один ключ weather_code. Вкладки сверху — все 14 команд в каждом наборе.",
+            "bind": "",
+            "size": "md",
+            "tone": "muted",
+            "align": "left"
+          },
+          "layout": {
+            "tablet": {
+              "x": 20,
+              "y": 614,
+              "w": 640,
+              "h": 50
+            },
+            "phone": {
+              "x": 10,
+              "y": 856,
+              "w": 370,
+              "h": 72
+            }
+          }
+        }
+      ]
+    },
+    "pogoda": {
+      "id": "pogoda",
+      "name": "SiaPogoda · 1…14",
+      "widgets": [
+        {
+          "id": "pogoda01",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 1,
+            "iconSet": "pogoda",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 20,
+              "y": 132,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 10,
+              "y": 120,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "pogoda02",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 2,
+            "iconSet": "pogoda",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 270,
+              "y": 132,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 202,
+              "y": 120,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "pogoda03",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 3,
+            "iconSet": "pogoda",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 520,
+              "y": 132,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 10,
+              "y": 253,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "pogoda04",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 4,
+            "iconSet": "pogoda",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 770,
+              "y": 132,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 202,
+              "y": 253,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "pogoda05",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 5,
+            "iconSet": "pogoda",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 20,
+              "y": 274,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 10,
+              "y": 386,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "pogoda06",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 6,
+            "iconSet": "pogoda",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 270,
+              "y": 274,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 202,
+              "y": 386,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "pogoda07",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 7,
+            "iconSet": "pogoda",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 520,
+              "y": 274,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 10,
+              "y": 519,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "pogoda08",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 8,
+            "iconSet": "pogoda",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 770,
+              "y": 274,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 202,
+              "y": 519,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "pogoda09",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 9,
+            "iconSet": "pogoda",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 20,
+              "y": 416,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 10,
+              "y": 652,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "pogoda10",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 10,
+            "iconSet": "pogoda",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 270,
+              "y": 416,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 202,
+              "y": 652,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "pogoda11",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 11,
+            "iconSet": "pogoda",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 520,
+              "y": 416,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 10,
+              "y": 785,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "pogoda12",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 12,
+            "iconSet": "pogoda",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 770,
+              "y": 416,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 202,
+              "y": 785,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "pogoda13",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 13,
+            "iconSet": "pogoda",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 20,
+              "y": 558,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 10,
+              "y": 918,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "pogoda14",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 14,
+            "iconSet": "pogoda",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 270,
+              "y": 558,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 202,
+              "y": 918,
+              "w": 178,
+              "h": 126
+            }
+          }
+        }
+      ]
+    },
+    "my": {
+      "id": "my",
+      "name": "Мои иконки · 1…14",
+      "widgets": [
+        {
+          "id": "my01",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 1,
+            "iconSet": "my",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 20,
+              "y": 132,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 10,
+              "y": 120,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "my02",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 2,
+            "iconSet": "my",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 270,
+              "y": 132,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 202,
+              "y": 120,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "my03",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 3,
+            "iconSet": "my",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 520,
+              "y": 132,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 10,
+              "y": 253,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "my04",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 4,
+            "iconSet": "my",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 770,
+              "y": 132,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 202,
+              "y": 253,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "my05",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 5,
+            "iconSet": "my",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 20,
+              "y": 274,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 10,
+              "y": 386,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "my06",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 6,
+            "iconSet": "my",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 270,
+              "y": 274,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 202,
+              "y": 386,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "my07",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 7,
+            "iconSet": "my",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 520,
+              "y": 274,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 10,
+              "y": 519,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "my08",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 8,
+            "iconSet": "my",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 770,
+              "y": 274,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 202,
+              "y": 519,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "my09",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 9,
+            "iconSet": "my",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 20,
+              "y": 416,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 10,
+              "y": 652,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "my10",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 10,
+            "iconSet": "my",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 270,
+              "y": 416,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 202,
+              "y": 652,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "my11",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 11,
+            "iconSet": "my",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 520,
+              "y": 416,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 10,
+              "y": 785,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "my12",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 12,
+            "iconSet": "my",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 770,
+              "y": 416,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 202,
+              "y": 785,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "my13",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 13,
+            "iconSet": "my",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 20,
+              "y": 558,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 10,
+              "y": 918,
+              "w": 178,
+              "h": 126
+            }
+          }
+        },
+        {
+          "id": "my14",
+          "type": "weather_icon",
+          "props": {
+            "title": "",
+            "command": 14,
+            "iconSet": "my",
+            "showName": true,
+            "card": true,
+            "bind": ""
+          },
+          "layout": {
+            "tablet": {
+              "x": 270,
+              "y": 558,
+              "w": 240,
+              "h": 134
+            },
+            "phone": {
+              "x": 202,
+              "y": 918,
+              "w": 178,
+              "h": 126
+            }
+          }
+        }
+      ]
+    }
+  },
+  "sharedWidgets": [
+    {
+      "id": "header",
+      "type": "web_header",
+      "props": {
+        "title": "Погода по команде",
+        "status": "",
+        "alarm": false,
+        "showClock": false,
+        "showModes": false,
+        "showSim": false,
+        "bind": "header"
+      },
+      "layout": {
+        "tablet": {
+          "x": 20,
+          "y": 16,
+          "w": 984,
+          "h": 56
+        },
+        "phone": {
+          "x": 10,
+          "y": 10,
+          "w": 370,
+          "h": 52
+        }
+      }
+    },
+    {
+      "id": "tabs",
+      "type": "tab_menu",
+      "props": {},
+      "layout": {
+        "tablet": {
+          "x": 20,
+          "y": 80,
+          "w": 984,
+          "h": 40
+        },
+        "phone": {
+          "x": 10,
+          "y": 68,
+          "w": 370,
+          "h": 38
+        }
+      }
+    }
+  ],
+  "widgets": []
+}
