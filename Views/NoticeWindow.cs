@@ -21,7 +21,7 @@ namespace SiaPLC.FbdMini.Views;
 public sealed class NoticeWindow : Window
 {
     private const string BetaHeading = "Проект развивается · Следите за обновлениями";
-    private const string BetaStartUpdater = "Запустить SiaUpdater";
+    private const string BetaStartUpdater = "Запустить SiaSetup";
     private const string ShotSavedBody =
         "Файл сохранён в папке проекта «Скриншоты». Путь к файлу:";
     private const string FbdShotSavedBody =

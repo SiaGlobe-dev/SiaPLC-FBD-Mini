@@ -409,7 +409,7 @@ public partial class MainWindow : ChromeWindow
             case "app.bottom": ToggleBottomEdge(); break;
             case "app.hotkeys": PostJson("{\"type\":\"cmd:hotkeys\"}"); break;
             case "app.help": OpenAtlasInBrowser(); break;
-            case "updates.check": StartManualSiaUpdater(); break;
+            case "updates.check": OpenSiaSetup(); break;
         }
         return null;
     }
@@ -1131,7 +1131,7 @@ public partial class MainWindow : ChromeWindow
         // «Доп. настройки» — слева от шестерёнки и без текста: значок ползунков.
         _formButton = CreateFormButton();
         rightBar.Children.Add(_formButton);
-        _updateButton = PanelButton("Обновление", Loc.T("Запустить SiaUpdater"), StartManualSiaUpdater,
+        _updateButton = PanelButton("Обновление", Loc.T("Запустить SiaSetup"), OpenSiaSetup,
             icon: true, iconPath: PanelUpdateIcon);
         AutomationProperties.SetAutomationId(_updateButton, "Update");
         AutomationProperties.SetName(_updateButton, Loc.T("Обновление"));
@@ -3793,7 +3793,7 @@ public partial class MainWindow : ChromeWindow
 
         if (_betaNoticeWindow is null)
         {
-            var notice = NoticeWindow.ForBeta(StartManualSiaUpdater);
+            var notice = NoticeWindow.ForBeta(OpenSiaSetup);
             _betaNoticeWindow = notice;
             notice.Closed += (_, _) =>
             {
@@ -3837,14 +3837,16 @@ public partial class MainWindow : ChromeWindow
         }
     }
 
-    /// <summary>Явный ручной запуск SiaUpdater из папки программы — только по кнопке в стартовом окне.</summary>
-    private void StartManualSiaUpdater()
+    /// <summary>Открыть SiaSetup-SiaPLC.exe из родительской папки основного комплекта — только по кнопке.</summary>
+    private void OpenSiaSetup()
     {
-        string exe = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "SiaUpdater.exe"));
+        string appDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
+        string installDir = Directory.GetParent(appDir)?.FullName ?? appDir;
+        string exe = Path.Combine(installDir, "SiaSetup-SiaPLC.exe");
         if (!File.Exists(exe))
         {
-            Log.Write("SiaUpdater: ручной запуск не выполнен — рядом с программой нет SiaUpdater.exe");
-            _vm.ShowFlash("Рядом с программой нет SiaUpdater.exe — обновление недоступно.", MainViewModel.MessageKind.Error);
+            Log.Write("SiaSetup: ручной запуск не выполнен — в папке комплекта нет SiaSetup-SiaPLC.exe");
+            _vm.ShowFlash("В папке комплекта нет SiaSetup-SiaPLC.exe — обновление недоступно.", MainViewModel.MessageKind.Error);
             return;
         }
 
@@ -3853,15 +3855,15 @@ public partial class MainWindow : ChromeWindow
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {
                 FileName = exe,
-                WorkingDirectory = AppContext.BaseDirectory,
+                WorkingDirectory = installDir,
                 UseShellExecute = true
             });
-            Log.Write("SiaUpdater: ручной запуск по кнопке «Обновление» — " + exe);
+            Log.Write("SiaSetup: ручной запуск по кнопке «Обновление» — " + exe);
         }
         catch (Exception ex)
         {
-            Log.Write("SiaUpdater: ручной запуск не удался — " + ex.GetType().Name + ": " + ex.Message);
-            _vm.ShowFlash("Не удалось запустить SiaUpdater", MainViewModel.MessageKind.Error);
+            Log.Write("SiaSetup: ручной запуск не удался — " + ex.GetType().Name + ": " + ex.Message);
+            _vm.ShowFlash("Не удалось открыть SiaSetup", MainViewModel.MessageKind.Error);
         }
     }
 
@@ -4211,7 +4213,7 @@ public partial class MainWindow : ChromeWindow
         _vm.ShowFlash("открыты настройки");
         try
         {
-            SettingsWindow.ShowSettings(this, context, ChangeLanguage, StartManualSiaUpdater);
+            SettingsWindow.ShowSettings(this, context, ChangeLanguage, OpenSiaSetup);
         }
         catch (Exception ex)
         {
