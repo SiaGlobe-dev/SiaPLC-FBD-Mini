@@ -26,6 +26,8 @@ using SiaPLC.FbdMini.Services.UpdateCheck;
 using SiaPLC.FbdMini.ViewModels;
 using SiaGlobe.UI.Kit.Controls;
 using SiaGlobe.UI.Kit.Icons;
+using SiaGlobe.UI.Kit.Updates;
+using SiaGlobe.UI.Kit.Windows;
 
 namespace SiaPLC.FbdMini.Views;
 
@@ -3837,33 +3839,15 @@ public partial class MainWindow : ChromeWindow
         }
     }
 
-    /// <summary>Открыть SiaSetup-SiaPLC.exe из родительской папки основного комплекта — только по кнопке.</summary>
+    /// <summary>Открыть именной SiaSetup Core-SiaPLC-Applications; без него показать отдельное предупреждение Kit.</summary>
     private void OpenSiaSetup()
     {
-        string appDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
-        string installDir = Directory.GetParent(appDir)?.FullName ?? appDir;
-        string exe = Path.Combine(installDir, "SiaSetup-SiaPLC.exe");
-        if (!File.Exists(exe))
+        SiaSetupLaunchResult launch = SiaSetupLauncher.TryLaunch(
+            AppContext.BaseDirectory, "SiaSetup-Core-SiaPLC-Applications.exe", message => Log.Write("SiaSetup: " + message));
+        if (!launch.Started)
         {
-            Log.Write("SiaSetup: ручной запуск не выполнен — в папке комплекта нет SiaSetup-SiaPLC.exe");
-            _vm.ShowFlash("В папке комплекта нет SiaSetup-SiaPLC.exe — обновление недоступно.", MainViewModel.MessageKind.Error);
+            _ = SiaUpdateNoticeWindow.ShowAsync(this, Runtime, launch);
             return;
-        }
-
-        try
-        {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = exe,
-                WorkingDirectory = installDir,
-                UseShellExecute = true
-            });
-            Log.Write("SiaSetup: ручной запуск по кнопке «Обновление» — " + exe);
-        }
-        catch (Exception ex)
-        {
-            Log.Write("SiaSetup: ручной запуск не удался — " + ex.GetType().Name + ": " + ex.Message);
-            _vm.ShowFlash("Не удалось открыть SiaSetup", MainViewModel.MessageKind.Error);
         }
     }
 
