@@ -3839,11 +3839,11 @@ public partial class MainWindow : ChromeWindow
         }
     }
 
-    /// <summary>Открыть именной SiaSetup Core-SiaPLC-Applications; без него показать отдельное предупреждение Kit.</summary>
+    /// <summary>Открыть универсальный SiaSetup Core-SiaPLC-Applications; без него показать отдельное предупреждение Kit.</summary>
     private void OpenSiaSetup()
     {
         SiaSetupLaunchResult launch = SiaSetupLauncher.TryLaunch(
-            AppContext.BaseDirectory, "SiaSetup-Core-SiaPLC-Applications.exe", message => Log.Write("SiaSetup: " + message));
+            AppContext.BaseDirectory, "SiaSetup.exe", message => Log.Write("SiaSetup: " + message));
         if (!launch.Started)
         {
             _ = SiaUpdateNoticeWindow.ShowAsync(this, Runtime, launch);
