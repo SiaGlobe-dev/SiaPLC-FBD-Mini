@@ -34,7 +34,7 @@ last-project.txt
 ui.json
 ui.json.bak
 _private/
-USER-STANDART/
+USER-STANDARD/
 idea-outbox.jsonl
 *.bak
 *.tmp
